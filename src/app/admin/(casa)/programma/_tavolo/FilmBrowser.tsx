@@ -61,98 +61,7 @@ export default function FilmBrowser({ selected, onToggle, exclude, period }: Pro
   const data = result?.data;
   const films = data?.films as Record<string, BrowserFilm> | undefined;
 
-  // ── Tutta la libreria ───────────────────────────────────────────────────────
-
-interface AllFilmsProps {
-  sort: CatalogSort;
-  onSort: (sort: CatalogSort) => void;
-  onlyNever: boolean;
-  onOnlyNever: (on: boolean) => void;
-  seed: number;
-  exclude: string;
-  selected: Set<string>;
-  onToggle: (film: BrowserFilm) => void;
-  onInfo: (film: BrowserFilm) => void;
-}
-
-/**
- * Tutta la libreria in una griglia, nell'ordine scelto. I poster sono piccoli
- * e arrivano a pagine mentre si scorre: aprirla non scarica mille immagini.
- */
-function AllFilms({ sort, onSort, onlyNever, onOnlyNever, seed, exclude, selected, onToggle, onInfo }: AllFilmsProps) {
-  const key = `${sort}|${seed}|${onlyNever}|${exclude}`;
-  const [state, setState] = useState<{ key: string; films: BrowserFilm[]; total: number; pages: number; next: number; failed?: boolean } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const sentinel = useRef<HTMLDivElement | null>(null);
-  // Cambiando ordine in fretta, una risposta vecchia non deve coprire la nuova.
-  const latest = useRef(key);
-
-  const load = useCallback(
-    (page: number) => {
-      setBusy(true);
-      planningCatalogBoard({ sort, seed, onlyNever, page, count: PAGE_SIZE, exclude: exclude ? exclude.split(',') : [] })
-        .then((r) => {
-          if (latest.current !== key) return;
-          const films = r.films as unknown as BrowserFilm[];
-          setState((prev) => {
-            const kept = prev?.key === key && page > 0 ? prev.films : [];
-            return { key, films: [...kept, ...films], total: r.total, pages: r.pages, next: page + 1 };
-          });
-        })
-        .catch(() => latest.current === key && setState((prev) => (prev?.key === key && page > 0 ? prev : { key, films: [], total: 0, pages: 0, next: 0, failed: true })))
-        .finally(() => setBusy(false));
-    },
-    [key, sort, seed, onlyNever, exclude],
-  );
-
-  useEffect(() => {
-    latest.current = key;
-    load(0);
-  }, [load, key]);
-
-  const current = state?.key === key ? state : null;
-  const more = Boolean(current && !current.failed && current.next < current.pages);
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !more || busy) return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting) && current) load(current.next);
-    }, { rootMargin: '900px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [more, busy, current, load]);
-
-  return (
-    <section className={styles.results}>
-      <div className={styles.allBar}>
-        <h3 className={styles.resultsHead}>
-          {current ? `${current.total} film${onlyNever ? ' mai programmati' : ' in libreria'}` : 'Apro la libreria…'}
-        </h3>
-        <select className={styles.sortSelect} value={sort} onChange={(e) => onSort(e.target.value as CatalogSort)} aria-label="Ordine">
-          {CATALOG_SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
-        <button type="button" className={styles.chip} aria-pressed={onlyNever} onClick={() => onOnlyNever(!onlyNever)}>
-          Mai programmati
-        </button>
-      </div>
-      {current?.failed ? (
-        <p className={styles.empty}>Non sono riuscito ad aprire la libreria. Riprova.</p>
-      ) : current && current.films.length === 0 ? (
-        <p className={styles.empty}>Nessun film da mostrare.</p>
-      ) : (
-        <div className={styles.grid}>
-          {(current?.films ?? []).map((f) => (
-            <PosterCard key={f.tmdbId ?? f.id} film={f} size="w185" on={Boolean(f.tmdbId && selected.has(f.tmdbId))} onToggle={onToggle} onInfo={onInfo} />
-          ))}
-          {(!current || more) && Array.from({ length: current ? 6 : 18 }, (_, i) => <span key={`g${i}`} className={styles.ghostCard} />)}
-        </div>
-      )}
-      <div ref={sentinel} aria-hidden="true" />
-    </section>
-  );
-}
-
-// ── La ricerca ─────────────────────────────────────────────────────────────
+  // ── La ricerca ─────────────────────────────────────────────────────────────
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ query: string; films: BrowserFilm[]; total: number } | null>(null);
@@ -273,6 +182,101 @@ function AllFilms({ sort, onSort, onlyNever, onOnlyNever, seed, exclude, selecte
         />
       )}
     </div>
+  );
+}
+
+// ── Tutta la libreria ───────────────────────────────────────────────────────
+
+interface AllFilmsProps {
+  sort: CatalogSort;
+  onSort: (sort: CatalogSort) => void;
+  onlyNever: boolean;
+  onOnlyNever: (on: boolean) => void;
+  seed: number;
+  exclude: string;
+  selected: Set<string>;
+  onToggle: (film: BrowserFilm) => void;
+  onInfo: (film: BrowserFilm) => void;
+}
+
+/**
+ * Tutta la libreria in una griglia, nell'ordine scelto. I poster sono piccoli
+ * e arrivano a pagine mentre si scorre: aprirla non scarica mille immagini.
+ */
+function AllFilms({ sort, onSort, onlyNever, onOnlyNever, seed, exclude, selected, onToggle, onInfo }: AllFilmsProps) {
+  const key = `${sort}|${seed}|${onlyNever}|${exclude}`;
+  const [state, setState] = useState<{ key: string; films: BrowserFilm[]; total: number; pages: number; next: number; failed?: boolean } | null>(null);
+  /** Una pagina alla volta: lo scorrimento non chiede due volte la stessa. */
+  const busy = useRef(false);
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  // Cambiando ordine in fretta, una risposta vecchia non deve coprire la nuova.
+  const latest = useRef(key);
+
+  const load = useCallback(
+    (page: number) => {
+      if (page > 0 && busy.current) return;
+      busy.current = true;
+      planningCatalogBoard({ sort, seed, onlyNever, page, count: PAGE_SIZE, exclude: exclude ? exclude.split(',') : [] })
+        .then((r) => {
+          if (latest.current !== key) return;
+          const films = r.films as unknown as BrowserFilm[];
+          setState((prev) => {
+            const kept = prev?.key === key && page > 0 ? prev.films : [];
+            return { key, films: [...kept, ...films], total: r.total, pages: r.pages, next: page + 1 };
+          });
+        })
+        .catch(() => latest.current === key && setState((prev) => (prev?.key === key && page > 0 ? prev : { key, films: [], total: 0, pages: 0, next: 0, failed: true })))
+        .finally(() => {
+          busy.current = false;
+        });
+    },
+    [key, sort, seed, onlyNever, exclude],
+  );
+
+  useEffect(() => {
+    latest.current = key;
+    load(0);
+  }, [load, key]);
+
+  const current = state?.key === key ? state : null;
+  const more = Boolean(current && !current.failed && current.next < current.pages);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting) && current) load(current.next);
+    }, { rootMargin: '900px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, current, load]);
+
+  return (
+    <section className={styles.results}>
+      <div className={styles.allBar}>
+        <h3 className={styles.resultsHead}>
+          {current ? `${current.total} film${onlyNever ? ' mai programmati' : ' in libreria'}` : 'Apro la libreria…'}
+        </h3>
+        <select className={styles.sortSelect} value={sort} onChange={(e) => onSort(e.target.value as CatalogSort)} aria-label="Ordine">
+          {CATALOG_SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+        </select>
+        <button type="button" className={styles.chip} aria-pressed={onlyNever} onClick={() => onOnlyNever(!onlyNever)}>
+          Mai programmati
+        </button>
+      </div>
+      {current?.failed ? (
+        <p className={styles.empty}>Non sono riuscito ad aprire la libreria. Riprova.</p>
+      ) : current && current.films.length === 0 ? (
+        <p className={styles.empty}>Nessun film da mostrare.</p>
+      ) : (
+        <div className={styles.grid}>
+          {(current?.films ?? []).map((f) => (
+            <PosterCard key={f.tmdbId ?? f.id} film={f} size="w185" on={Boolean(f.tmdbId && selected.has(f.tmdbId))} onToggle={onToggle} onInfo={onInfo} />
+          ))}
+          {(!current || more) && Array.from({ length: current ? 6 : 18 }, (_, i) => <span key={`g${i}`} className={styles.ghostCard} />)}
+        </div>
+      )}
+      <div ref={sentinel} aria-hidden="true" />
+    </section>
   );
 }
 
