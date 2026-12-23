@@ -41,7 +41,12 @@ export default function Oggi({ slots, now }: { slots: Slot<Film>[]; now: Date })
     const minuti = minutiDi(orari.split(' ')), corre = prefersMotion();
     let centri: number[] = [], raf = 0, scritto = '';
     // Le misure si prendono all'ingresso e quando la pagina cambia altezza, non a ogni passo.
-    const misura = () => { centri = centriDi(el); };
+    const misura = () => {
+      centri = centriDi(el);
+      // Quanto c'è sotto l'ultima immagine: sul telefono l'orologio se ne va con lei (Oggi.module.css).
+      const ultima = [...el.querySelectorAll('[data-cornice]')].at(-1);
+      if (ultima) el.style.setProperty('--coda', `${Math.round(el.getBoundingClientRect().bottom - ultima.getBoundingClientRect().bottom)}px`);
+    };
     const leggi = () => {
       raf = 0;
       const { ora: testo, film } = leggiOrologio(scrollY + innerHeight / 2, centri, minuti, corre);
