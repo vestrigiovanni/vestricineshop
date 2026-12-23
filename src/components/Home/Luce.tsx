@@ -61,8 +61,14 @@ export function varDi(st?: Stanza): CSSProperties | undefined {
   } as CSSProperties;
 }
 
-/** La miniatura che si misura e che, sfocata, fa da luce d'ambiente. */
-const miniatura = (path: string) => `/_next/image?url=${encodeURIComponent(img(path, 'w300'))}&w=64&q=75`;
+/**
+ * La miniatura che si misura e che, sfocata, fa da luce d'ambiente. Dritta da
+ * TMDB come tutte le altre immagini: `/_next/image` c'è solo su Vercel (consuma
+ * le trasformazioni del mese), e sul Mac rispondeva 404, con la stanza senza
+ * colori. `?luce` la tiene separata in cache dalle stesse immagini chieste
+ * senza CORS, che la tela non potrebbe leggere.
+ */
+const miniatura = (path: string) => `${img(path, 'w92')}?luce`;
 
 /** La tela su cui si prepara la luce di un film: piccola, poi il browser la allarga a tutto schermo. */
 const LARGA = 192, ALTA = 108;
@@ -192,6 +198,7 @@ export function LuceProvider({ films, root, children }: { films: FilmLuce[]; roo
       if (!path) continue;
       const im = new window.Image();
       im.decoding = 'async';
+      im.crossOrigin = 'anonymous';
       im.onload = () => {
         if (!vivo) return;
         t[f.id] = misura(im);

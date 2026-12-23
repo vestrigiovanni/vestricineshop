@@ -1,0 +1,134 @@
+/* Tutto il programma, secondo tempo: il palinsesto. Le strisce entrano di lato
+ * col motore (data-sc-stagger); poi cambia solo l'opacità dei pezzi. */
+.palinsesto {
+  --etichetta: 116px;
+  position: relative;
+  padding: 0 var(--v-margine) clamp(96px, 11vw, 180px);
+  overflow-x: clip;
+}
+.titolo {
+  margin: 0 0 clamp(28px, 3vw, 48px);
+  font: var(--v-peso-titolo) var(--t-atto)/1.04 var(--v-font-display);
+  letter-spacing: var(--v-stretto);
+  text-wrap: balance;
+}
+.tabella { position: relative; }
+.asse {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 0 var(--etichetta);
+  color: var(--v-tenue);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.asse > span { position: absolute; top: 0; }
+.asse > span + span { transform: translateX(-50%); }
+.lancetta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: rgba(245, 245, 247, 0.55);
+  opacity: 0;
+}
+.lancetta b {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--v-ink);
+  color: #111;
+  font-weight: 600;
+}
+
+.giornate { padding-top: 30px; }
+.riga { display: grid; grid-template-columns: var(--etichetta) minmax(0, 1fr); align-items: center; }
+.riga + .riga { margin-top: 8px; }
+.giorno { margin: 0; font: var(--v-peso-titolo) 15px/1.2 var(--v-font-display); letter-spacing: -0.02em; }
+.giorno b { display: block; font-size: 44px; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.binario { list-style: none; position: relative; height: clamp(112px, 17vh, 150px); margin: 0; padding: 0; }
+.pezzo { position: absolute; top: 0; bottom: 0; left: var(--da); width: calc(var(--per) - 5px); }
+/* Entrano da destra, come pellicola che si srotola: il motore toglie lo scarto (sala.css). */
+.binario .pezzo:not(:global(.sc-in)) { transform: translate3d(140px, 0, 0); }
+
+.film {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--f-bagliore);
+  text-align: left;
+  cursor: pointer;
+  transition: opacity var(--m-breve) var(--m-esce);
+}
+.film img { object-fit: cover; opacity: 0.42; transition: opacity var(--m-breve) var(--m-esce); }
+/* Il velo piatto tiene leggibili le scritte su qualunque fotogramma. */
+.film::before { content: ''; position: absolute; z-index: 1; inset: 0; background: rgba(8, 8, 9, 0.42); }
+.scritte {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.scritte time { font: 600 14px/1 var(--v-font-display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.nome { font: var(--v-peso-titolo) 16px/1.14 var(--v-font-display); letter-spacing: -0.022em; text-wrap: balance; overflow-wrap: anywhere; hyphens: none; }
+.film[data-stretto] .nome { font-size: 13px; letter-spacing: -0.03em; }
+.tabella[data-scelto] .film { opacity: 0.24; }
+.tabella[data-scelto] .film[data-acceso] { opacity: 1; }
+.film[data-acceso] img { opacity: 0.9; }
+.film[aria-pressed='true']::after { content: ''; position: absolute; z-index: 2; inset: 0; border: 2.5px solid var(--v-ink); border-radius: 10px; }
+
+/* ─── La barra: che film è, quando torna, Prenota ─── */
+.barra {
+  position: sticky;
+  z-index: 4;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 22px;
+  padding: 12px 18px 12px 12px;
+  border-radius: 22px;
+  background: #1c1c1e;
+}
+.quadro { position: relative; flex: none; width: 142px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #111; }
+.quadro img { object-fit: cover; }
+.testo { flex: 1; min-width: 0; }
+.testo p { margin: 0; }
+.testo .quale { font: var(--v-peso-titolo) 22px/1.15 var(--v-font-display); letter-spacing: -0.028em; }
+.riga1, .riga2 { color: #b9b9be; font-size: 14.5px; line-height: 1.42; letter-spacing: -0.012em; }
+
+@media (max-width: 860px) {
+  .palinsesto { padding-bottom: 96px; }
+  .asse { display: none; }
+  .giornate { display: flex; gap: 6px; padding-top: 0; }
+  .riga { flex: 1 1 0; min-width: 0; display: block; }
+  .riga + .riga { margin-top: 0; }
+  .giorno { padding-bottom: 10px; font-size: 14px; }
+  .giorno b { font-size: 34px; }
+  .binario { height: 1040px; }
+  .pezzo { left: 0; width: 100%; top: var(--da); bottom: auto; height: calc(var(--per) - 5px); }
+  .binario .pezzo:not(:global(.sc-in)) { transform: translate3d(0, 60px, 0); }
+  .scritte { padding: 8px 9px; }
+  .nome, .film[data-stretto] .nome { font-size: 14px; letter-spacing: -0.025em; }
+  .barra { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); margin: 18px calc(8px - var(--v-margine)) 0; gap: 12px; padding: 10px; border-radius: 20px; }
+  .quadro { width: 54px; aspect-ratio: 1; }
+  .testo .quale { font-size: 16px; }
+  .riga1 { font-size: 13px; }
+  .riga1 span, .riga2 { display: none; }
+}
+
+:global([data-leggero]) .film,
+:global([data-leggero]) .film img { transition: none; }
+:global([data-leggero]) .binario .pezzo { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .binario .pezzo:not(:global(.sc-in)) { transform: none; }
+  .film, .film img { transition: none; }
+}

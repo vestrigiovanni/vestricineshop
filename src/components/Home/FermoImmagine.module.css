@@ -1,0 +1,167 @@
+/* Il fermo immagine: la lista a sinistra, e di fianco la foto del film acceso.
+ * Si muovono solo `transform` e `opacity`, con le curve e le durate della home. */
+.giorni { --buio: #050506; border-bottom: 1px solid var(--v-filo); }
+.testa {
+  margin: 0;
+  padding: clamp(80px, 14vh, 150px) var(--v-margine) clamp(32px, 4vw, 56px);
+  font: var(--v-peso-titolo) var(--t-atto)/1.04 var(--v-font-display);
+  letter-spacing: var(--v-stretto);
+  text-wrap: balance;
+}
+.giorno { border-top: 1px solid var(--v-filo); }
+
+.capo {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 24px;
+  min-height: 84px;
+  padding: 14px var(--v-margine);
+  list-style: none;
+  cursor: pointer;
+}
+.capo::-webkit-details-marker { display: none; }
+.nome {
+  margin: 0;
+  font: var(--v-peso-titolo) clamp(21px, 2vw, 28px)/1.15 var(--v-font-display);
+  letter-spacing: -0.025em;
+}
+.conto {
+  color: var(--v-tenue);
+  font-size: var(--t-riga);
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+  font-variant-numeric: tabular-nums;
+}
+.miniature { display: flex; gap: 4px; }
+.giorno[open] .miniature { visibility: hidden; }
+.miniatura {
+  position: relative;
+  width: 64px;
+  height: 36px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #1c1c1e;
+  transition: transform var(--m-breve) var(--m-esce);
+}
+.miniatura img { object-fit: cover; }
+.freccia { color: var(--v-tenue); transition: transform var(--m-breve) var(--m-esce); }
+.giorno[open] .freccia { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) {
+  .capo:hover { background: rgba(245, 245, 247, 0.04); }
+  .capo:hover .miniatura { transform: translateY(-3px); }
+}
+
+/* ─── Lo schermo ─── */
+.corpo { position: relative; overflow: clip; background: var(--buio); }
+.schermo { position: absolute; inset: 0 0 0 34%; overflow: hidden; }
+/* Un pixel dentro il velo: se no sul bordo resta un filo di foto. */
+.tela { position: absolute; inset: 1px 0 1px 2px; overflow: hidden; }
+.tela img { object-fit: cover; }
+.tela[data-posto='attesa'] { opacity: 0; }
+.tela[data-posto='sotto'] { z-index: 1; }
+.tela[data-posto='sopra'], .tela[data-posto='prima'] { z-index: 2; }
+.tela[data-posto='prima'] { animation: appare var(--m-entrata) var(--m-esce) backwards; }
+.tela[data-posto='sopra'] { animation: da-sopra 620ms var(--m-sposta) backwards; }
+.tela[data-posto='sopra'] img { animation: da-sotto 620ms var(--m-sposta) backwards; }
+.tela[data-posto='sopra'][data-giu] { animation-name: da-sotto; }
+.tela[data-posto='sopra'][data-giu] img { animation-name: da-sopra; }
+@keyframes da-sotto { from { transform: translate3d(0, 100%, 0); } }
+@keyframes da-sopra { from { transform: translate3d(0, -100%, 0); } }
+@keyframes appare { from { opacity: 0; } }
+.velo {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(90deg, var(--buio) 1%, rgba(5, 5, 6, 0.9) 18%, rgba(5, 5, 6, 0.62) 44%, transparent 72%);
+}
+
+/* ─── La lista ─── */
+.lista { position: relative; z-index: 4; width: min(64%, 900px); padding: 18px 0 18px var(--v-margine); }
+.righe { list-style: none; margin: 0; padding: 0; }
+.riga {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.8em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 104px;
+  padding: 12px 0;
+}
+.data, .film, .prenota, .orari { transition: opacity var(--m-breve) var(--m-esce), transform 500ms var(--m-posa); }
+.data {
+  color: var(--f-accento);
+  font: 600 23px/1 var(--v-font-display);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform-origin: left center;
+}
+.film { display: grid; gap: 8px; min-width: 0; }
+.titolo { margin: 0; font: var(--v-peso-titolo) 26px/1.1 var(--v-font-display); letter-spacing: -0.028em; text-wrap: balance; }
+.marchio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.logo { display: block; height: auto; max-width: 100%; }
+.inSala { color: var(--v-tenue); font: 400 15px/1.2 var(--v-font); letter-spacing: -0.012em; }
+.dati { margin: 0; color: var(--v-tenue); font-size: 14px; line-height: 1.45; letter-spacing: -0.012em; text-wrap: pretty; }
+.prenota { display: flex; align-items: center; gap: 16px; }
+.riga:not([data-acceso]) :is(.data, .film, .prenota, .orari) { opacity: 0.66; }
+.riga[data-acceso] .data { transform: scale(1.3); }
+.riga[data-acceso] .film { transform: translate3d(14px, 0, 0); }
+
+/* Il filo sotto la riga accesa si riempie: quando è pieno tocca al film dopo. */
+.tempo { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--v-filo); }
+.riga:last-child .tempo { background: none; }
+.tempo::after { content: ''; position: absolute; inset: 0; background: var(--f-accento); transform: scaleX(0); transform-origin: left; }
+.corpo[data-corre] .riga[data-acceso] .tempo::after { animation: corre 4s linear both; }
+@keyframes corre { to { transform: scaleX(1); } }
+
+/* ─── Un film solo, per giorni e giorni ─── */
+.serie { display: grid; gap: 10px; padding: 22px 0 26px; }
+.serie .titolo { font-size: 40px; }
+.riga[data-serie] { grid-template-columns: 9.5em minmax(0, 1fr); min-height: 60px; padding: 6px 0; }
+.riga[data-serie] .data { font-size: 19px; }
+.riga[data-serie][data-acceso] .data { transform: none; }
+.orari { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.orario {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--v-filo-forte);
+  background: rgba(5, 5, 6, 0.5);
+  font: 600 var(--t-testo)/1 var(--v-font);
+  font-variant-numeric: tabular-nums;
+  transition: transform var(--m-tocco) var(--m-esce);
+}
+.orario:active { transform: scale(0.97); }
+.riga[data-acceso] .orario { background: var(--f-accento); color: var(--f-accento-ink); }
+.finito { color: var(--v-tenue); font-variant-numeric: tabular-nums; }
+
+/* ─── Telefono: la foto resta in alto, la lista le scorre sotto ─── */
+@media (max-width: 860px) {
+  .capo { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .conto { grid-column: 1; grid-row: 2; font-size: 14px; }
+  .miniature { display: none; }
+  .freccia { grid-column: 2; grid-row: 1 / span 2; }
+
+  .schermo { position: sticky; z-index: 5; inset: auto; top: 0; height: 56vw; max-height: 46svh; background: var(--buio); }
+  .tela { inset: 0 0 1px; }
+  .velo { background: linear-gradient(to top, var(--buio), transparent 45%); }
+  .lista { width: auto; padding: 0 var(--v-margine) 10vh; }
+  .riga { grid-template-columns: 4.4em minmax(0, 1fr); padding: 18px 0 8px; }
+  .data { font-size: 20px; align-self: start; padding-top: 8px; }
+  .riga[data-acceso] .data { transform: scale(1.12); }
+  .riga[data-acceso] .film { transform: none; }
+  .prenota { grid-column: 2; justify-self: start; flex-flow: row-reverse wrap; gap: 0 14px; }
+  .riga[data-serie] { grid-template-columns: 5.3em minmax(0, 1fr); column-gap: 12px; padding: 6px 0; }
+  .orario { padding: 0 12px; }
+  .riga[data-serie] .data { align-self: center; padding: 0; font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tela, .tela img { animation: none !important; }
+  .data, .film, .prenota, .orari, .miniatura, .freccia { transition: none; }
+}
+/* Nel modo leggero (leggero.ts) la foto cambia senza tendina. */
+:global([data-leggero]) .tela, :global([data-leggero]) .tela img { animation: none; }

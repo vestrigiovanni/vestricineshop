@@ -9,7 +9,8 @@ import base from './Home.module.css';
 import s from './Lontani.module.css';
 
 /**
- * Atto 6, più avanti: i film più lontani, in una galleria di fotogrammi. Uno
+ * Atto 6, più avanti, quando non ci sono le pareti (`Pareti.tsx`): TMDB non
+ * risponde, o nessun film ha abbastanza foto. I film più lontani, in una galleria di fotogrammi. Uno
  * grande e uno piccolo si alternano da una riga all'altra, come le foto di una
  * mostra. Ogni fotogramma porta il logo del suo film, e sotto lo stesso
  * cartellino di tutti gli altri, nel colore del film.

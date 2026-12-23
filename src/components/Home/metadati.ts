@@ -26,6 +26,8 @@ export interface Film extends HomeMovie {
   originalTitle?: string;
   /** Il divieto: "T", "6+", "14+", "18+". */
   rating?: string;
+  /** Il logo per i titoli di coda, già scelto per lingua (services/logoFilm.ts). */
+  logoSala?: { file: string; forma: number; altroNome: boolean } | null;
   isSoldOut?: boolean;
   subevents: Show[];
 }

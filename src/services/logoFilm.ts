@@ -189,3 +189,43 @@ export async function trovaLogo(tmdbId: number, attuale: string, italiano: strin
   const candidati = candidatiAColori(t.loghi, t.originale, { inglese: t.titolo, originale: t.titoloOriginale, italiano });
   return piuColorato(giusto, await Promise.all(candidati.filter(p => p !== giusto).map(misura)));
 }
+
+// ─── I loghi della home ───────────────────────────────────────────────────
+
+/** Il logo di un film nei titoli di coda della home. */
+export interface LogoSala extends LogoPagina {
+  /** Il logo dice il film con un altro nome ("Incendies"): sotto va scritto il titolo in sala. */
+  altroNome: boolean;
+}
+
+/** Oltre questo tempo la home non aspetta TMDB: quel film esce col titolo scritto. */
+const PAZIENZA = 3000;
+
+/** Il titolo in sala non è quello scritto nel logo: lo dice la lingua del logo. */
+export function altroNome(italiano: string, lingua: string | null | undefined, t: { originale: string; titolo: string; titoloOriginale: string }): boolean {
+  if (!lingua || lingua === 'it') return false;
+  const scritti = [lingua === 'en' ? t.titolo : '', lingua === t.originale ? t.titoloOriginale : ''].filter(Boolean);
+  return !scritti.some(x => piatto(x) === piatto(italiano));
+}
+
+async function logoInSala(tmdbId: number, attuale: string, italiano: string): Promise<LogoSala | null> {
+  const t = await piano('ricerca', chiediLoghi(String(tmdbId)));
+  const path = t ? logoGiusto(attuale, t.loghi, t.originale) : attuale;
+  const file = path.replace(/^\//, '');
+  if (!FILE_LOGO.test(file)) return null;
+  const logo = await piano('logo', conCacheLogo(`/${file}`));
+  if (!logo) return null;
+  return { file, forma: logo.forma, altroNome: !!t && altroNome(italiano, t.loghi.find(l => l.file_path === path)?.iso_639_1, t) };
+}
+
+/** Ogni film col suo logo pronto per i titoli di coda: quello giusto per lingua, dalla cache. */
+export async function withLoghiInSala<T extends { id: number; title: string; logo_path?: string | null }>(movies: T[]): Promise<(T & { logoSala: LogoSala | null })[]> {
+  return Promise.all(movies.map(async m => {
+    const attuale = m.logo_path && m.logo_path !== 'none' ? m.logo_path : '';
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const basta = new Promise<null>(ok => { timer = setTimeout(() => ok(null), PAZIENZA); });
+    const logoSala = await Promise.race([logoInSala(m.id, attuale, m.title), basta]);
+    clearTimeout(timer);
+    return { ...m, logoSala };
+  }));
+}

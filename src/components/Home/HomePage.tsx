@@ -15,6 +15,8 @@ import Oggi from './Oggi';
 import Prossimi from './Prossimi';
 import Trailer, { Silenzio } from './Trailer';
 import Lontani from './Lontani';
+import Pareti from './Pareti';
+import type { Parete } from './parete';
 import Tutto from './Tutto';
 import './sala.css';
 import base from './Home.module.css';
@@ -25,6 +27,8 @@ interface Props {
   movies: Film[];
   /** Le proiezioni speciali accese nel gestionale. */
   speciali?: ProiezioneSpeciale[];
+  /** I film di «Più avanti» che hanno la loro parete, coi dati per farla. */
+  pareti?: Parete[];
   /** L'istante usato dal server: la regia lo riusa, così la pagina idratata è identica. */
   nowIso: string;
   initialAvailability?: Record<number, boolean>;
@@ -41,7 +45,7 @@ interface Props {
  * resta quello del browser (il 19 ottobre Lenis, che lo rifaceva in
  * JavaScript, andava a scatti su Firefox).
  */
-export default function HomePage({ movies, speciali = [], nowIso, initialAvailability }: Props) {
+export default function HomePage({ movies, speciali = [], pareti = [], nowIso, initialAvailability }: Props) {
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const root = useRef<HTMLDivElement>(null);
   const { data: availability } = useSWR<Record<string, boolean>>('/api/availability', fetcher, {
@@ -80,6 +84,7 @@ export default function HomePage({ movies, speciali = [], nowIso, initialAvailab
 
   const filmLuce = plan.film.map(x => x.movie);
   // Coi dati dal vivo (gli esauriti); la forma della pagina resta quella del server.
+  const conParete = pareti.filter(p => plan.lontani.some(x => x.movie.id === p.id));
   const specialeVivo = speciale && (specialeInSala(live, now, speciali) ?? speciale);
 
   return (
@@ -97,7 +102,9 @@ export default function HomePage({ movies, speciali = [], nowIso, initialAvailab
           {specialeVivo && <IntermezzoQuinte dati={specialeVivo} now={now} />}
           {plan.trailer && <Silenzio film={plan.trailer.slot.movie} />}
           {plan.trailer && <Trailer slot={plan.trailer.slot} trailerKey={plan.trailer.key} now={now} />}
-          {plan.lontani.length > 0 && <Lontani slots={plan.lontani} now={now} dopoIlBuio={!!plan.trailer} />}
+          {conParete.length > 0
+            ? <Pareti slots={plan.lontani} pareti={conParete} now={now} />
+            : plan.lontani.length > 0 && <Lontani slots={plan.lontani} now={now} dopoIlBuio={!!plan.trailer} />}
           {specialeVivo && <IntermezzoTrailer dati={specialeVivo} now={now} />}
           <Tutto film={plan.film} giorni={plan.giorni} now={now} />
         </div>

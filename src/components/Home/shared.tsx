@@ -26,10 +26,12 @@ export function prefersMotion(): boolean {
   return typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Porta la pagina a un elemento, con lo scorrimento del browser. */
+/** Porta la pagina a un elemento, con lo scorrimento del browser. Se sta in un giorno chiuso, prima lo apre: chiuso non ha una posizione. */
 export function vaiA(selector: string, sopra = 64) {
   const el = document.querySelector<HTMLElement>(selector);
   if (!el) return;
+  const chiuso = el.closest<HTMLDetailsElement>('details:not([open])');
+  if (chiuso) chiuso.open = true;
   window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - sopra, behavior: prefersMotion() ? 'smooth' : 'auto' });
 }
 

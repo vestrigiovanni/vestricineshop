@@ -5,6 +5,8 @@ import HomePage from '@/components/Home/HomePage';
 import { specialiAttive } from '@/services/speciali';
 import { filmInProgramma, proiezioniInProgramma, sincronizzaInSottofondo } from '@/services/programmazione';
 import { withExtraBackdrops, withTaglines } from '@/services/filmImagery';
+import { withLoghiInSala } from '@/services/logoFilm';
+import { paretiDi } from '@/services/pareti';
 import { withTrailerVisibili } from '@/services/trailerVisibile';
 import { daVecchioLink } from '@/utils/linkFilm';
 import styles from './page.module.css';
@@ -40,7 +42,8 @@ export default async function Home({
   // non ne hanno: sono la materia dei disegni che cambiano coi film in sala.
   // Lo stesso per il motto, che nel catalogo manca: letto da TMDB, in cache, senza scrivere.
   // E via i trailer che YouTube non lascia vedere fuori da YouTube.
-  const movies = await withTrailerVisibili(await withTaglines(await withExtraBackdrops(catalogMovies)));
+  // E i loghi per i titoli di coda, in italiano o nella lingua del film.
+  const movies = await withLoghiInSala(await withTrailerVisibili(await withTaglines(await withExtraBackdrops(catalogMovies))));
 
   // Ordinamento: Film disponibili prima, poi per data prossima proiezione
   movies.sort((a, b) => {
@@ -65,19 +68,23 @@ export default async function Home({
   // Le proiezioni speciali accese nel gestionale (stanza Speciale).
   const speciali = await specialiAttive();
 
-  const endTime = Date.now();
-  console.log(`[SSR] Homepage caricata dal DB in ${endTime - startTime}ms`);
-
   // `?giorno=2026-10-21` (solo in sviluppo): la regia di un altro giorno, per provarla.
   const regiaNow = process.env.NODE_ENV !== 'production' && typeof giorno === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(giorno)
     ? new Date(`${giorno}T07:00:00Z`)
     : now;
+
+  // Le pareti di «Più avanti»: volti, foto e colori dei film scelti.
+  const pareti = await paretiDi(movies, speciali, regiaNow);
+
+  const endTime = Date.now();
+  console.log(`[SSR] Homepage caricata dal DB in ${endTime - startTime}ms`);
 
   return (
     <main className={`cabina pubblico ${styles.main}`}>
       <HomePage
         movies={movies}
         speciali={speciali}
+        pareti={pareti}
         nowIso={regiaNow.toISOString()}
         initialAvailability={availabilityMap}
       />
