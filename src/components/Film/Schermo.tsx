@@ -18,7 +18,7 @@ const ATTESA = 8000;
 /** Se neanche il fotogramma arriva, dopo altrettanto si apre lo stesso. */
 const COMUNQUE = 2500;
 /** Si taglia la testa del trailer (secondi): sono le sigle delle case di produzione. */
-const INIZIO = 12;
+const INIZIO = 15;
 /** E la coda, coi cartelli delle date e i video suggeriti: lì arrivano i quadri. */
 const CODA = 9;
 /** Sotto questa durata è un teaser: non c'è niente da tagliare. */
@@ -84,7 +84,6 @@ export default function Schermo({ dati, tatto, finale, spento, aperta, carico, o
   const [finito, setFinito] = useState(false);
   const [riparte, setRiparte] = useState(false);
   const [montato, setMontato] = useState(true);
-  const [inizio, setInizio] = useState(INIZIO);
   const [prepara, setPrepara] = useState(false);
   // Il lettore si mette in ascolto dopo che l'iframe è caricato: gli si chiede lo
   // stato finché non risponde, se no a volte va e non lo dice.
@@ -109,9 +108,11 @@ export default function Schermo({ dati, tatto, finale, spento, aperta, carico, o
     if (!va) return;
     // Da muto YouTube accende i sottotitoli automatici ("[singing]"): via.
     comanda('unloadModule', ['captions']); comanda('unloadModule', ['cc']);
+    const { durata } = orologio.current;
+    if (durata && durata < CORTO) comanda('seekTo', [0, true]);
     const t = setTimeout(() => setFase('film'), PULITO);
     return () => clearTimeout(t);
-  }, [va, comanda]);
+  }, [va, comanda, orologio]);
   useEffect(() => {
     if (fase !== 'film' || finito) return;
     let visto = -1, daQuando = performance.now();
@@ -123,11 +124,11 @@ export default function Schermo({ dati, tatto, finale, spento, aperta, carico, o
       if (!durata) return;
       const manca = durata - tempo;
       if (manca < 25) setPrepara(true);
-      // Chi lo sta guardando in fondo lo vede fino alla fine.
-      if (manca < (durata < CORTO || inFondo.current ? 2.6 : CODA)) setFinito(true);
+      // Chi lo sta guardando in fondo, o lo ascolta, ce l'ha fino alla fine.
+      if (manca < (durata < CORTO || inFondo.current || audio ? 2.6 : CODA)) setFinito(true);
     }, 250);
     return () => clearInterval(giro);
-  }, [fase, finito, orologio]);
+  }, [fase, finito, audio, orologio]);
   // Coperto dai quadri, il video si toglie: non consuma batteria per niente.
   useEffect(() => {
     if (!finito || riparte) return;
@@ -148,11 +149,12 @@ export default function Schermo({ dati, tatto, finale, spento, aperta, carico, o
     return () => { clearInterval(giro); clearTimeout(t); };
   }, [riparte, comanda, orologio]);
   const vai = (secondo: number) => { Object.assign(orologio.current, { tempo: secondo }); comanda('seekTo', [secondo, true]); comanda('playVideo'); };
+  // «Dall'inizio» riparte da zero, sigle comprese; «Rivedi il trailer», dal mosaico, da dove comincia
+  // quando si apre la pagina (Giovanni, 23 dicembre 2026).
   const daCapo = () => {
     if (!finito) { vai(0); return; }
     Object.assign(orologio.current, { partito: 0, tempo: 0, stato: -1, muto: true, risponde: false });
     setAudio(false);
-    setInizio(0);
     setMontato(true);
     setRiparte(true);
   };
@@ -205,9 +207,10 @@ export default function Schermo({ dati, tatto, finale, spento, aperta, carico, o
 
   // ─── L'audio ───
   // Si accende nel video che sta già andando. Se il browser non lo permette
-  // (Safari su iPhone), si apre il trailer intero col suo lettore.
-  const prova = useRef(0), zitto = useRef(0);
-  useEffect(() => () => { clearTimeout(prova.current); clearTimeout(zitto.current); }, []);
+  // (Safari su iPhone), si apre il trailer intero col suo lettore. Una volta acceso
+  // resta acceso anche tornando su, e il tasto per toglierlo segue la pagina.
+  const prova = useRef(0);
+  useEffect(() => () => clearTimeout(prova.current), []);
   const cambiaAudio = () => {
     clearTimeout(prova.current);
     if (audio) { comanda('mute'); setAudio(false); return; }
@@ -225,10 +228,6 @@ export default function Schermo({ dati, tatto, finale, spento, aperta, carico, o
   useMotionValueEvent(e, 'change', v => {
     const ora = v > 0.82;
     if (ora !== inFondo.current) { inFondo.current = ora; setPieno(ora); onPieno(ora); if (ora) mostra(); }
-    // Tornando su, il trailer torna muto. Si aspetta un attimo: girando il
-    // telefono la pagina si rimisura e ci ripassa.
-    if (ora) { clearTimeout(zitto.current); zitto.current = 0; }
-    else if (audio && !zitto.current) zitto.current = window.setTimeout(() => { zitto.current = 0; clearTimeout(prova.current); comanda('mute'); setAudio(false); }, 700);
   });
 
   // ─── I comandi ───
@@ -244,13 +243,17 @@ export default function Schermo({ dati, tatto, finale, spento, aperta, carico, o
     return () => clearInterval(t);
   }, [conBarra, orologio]);
 
+  const segue = audio && !pieno && !finito;
+  const dice = finito ? 'Rivedi il trailer' : spento || fase === 'quadri' ? 'Guarda il trailer' : audio ? 'Togli l’audio' : 'Accendi l’audio';
+
   return (
+    <>
     <div ref={root} className={s.schermo} data-guarda={pieno && fase === 'film' ? 'film' : ''} data-pieno={pieno ? '' : undefined}>
       <div className={s.film} data-su={fase !== 'attesa' ? '' : undefined} aria-hidden>
         {luce.sfondo && <motion.div className={s.intorno} style={{ backgroundImage: `url(${luce.sfondo})`, opacity: intorno }} />}
         {acceso && trailer && montato && !spento && (
           <motion.div className={s.video} style={{ x, y: yy, scale }}>
-            <iframe {...iframe} src={`${iframe.src}&start=${inizio}`} style={{ clipPath: `inset(${bande.sopra * 100}% ${bande.lati * 100}%)` }} title={`Trailer di ${film.title}, senza audio`} />
+            <iframe {...iframe} src={`${iframe.src}&start=${INIZIO}`} style={{ clipPath: `inset(${bande.sopra * 100}% ${bande.lati * 100}%)` }} title={`Trailer di ${film.title}, senza audio`} />
           </motion.div>
         )}
         <Quadri foto={fondali} intero={fase === 'quadri'} mosaico={finito || (fase === 'quadri' && pieno)} prepara={prepara || (fase === 'quadri' && (!trailer || spento))} mosso={!spento} onPronto={() => setConFoto(true)} />
@@ -267,13 +270,15 @@ export default function Schermo({ dati, tatto, finale, spento, aperta, carico, o
           <span>{minuti(punto.tempo)} / {minuti(punto.durata)}</span>
         </div>
       )}
-      {trailer && (
-        <button type="button" className={s.audio} data-su={pieno ? '' : undefined} onClick={spento || fase === 'quadri' ? () => openTrailer(trailer) : finito ? daCapo : cambiaAudio} aria-pressed={spento || finito || fase === 'quadri' ? undefined : audio} tabIndex={pieno ? 0 : -1}>
-          {finito ? <RotateCcw size={17} aria-hidden /> : spento || fase === 'quadri' ? <Play size={17} aria-hidden /> : audio ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
-          {finito ? 'Rivedi il trailer' : spento || fase === 'quadri' ? 'Guarda il trailer' : audio ? 'Togli l’audio' : 'Accendi l’audio'}
-        </button>
-      )}
     </div>
+    {/* Fuori dallo strato del film: con l'audio acceso si deve premere anche sopra ai testi. */}
+    {trailer && (
+      <button type="button" className={s.audio} data-su={pieno || segue ? '' : undefined} data-segue={segue ? '' : undefined} aria-label={dice} onClick={spento || fase === 'quadri' ? () => openTrailer(trailer) : finito ? daCapo : cambiaAudio} aria-pressed={spento || finito || fase === 'quadri' ? undefined : audio} tabIndex={pieno || segue ? 0 : -1}>
+        {finito ? <RotateCcw size={17} aria-hidden /> : spento || fase === 'quadri' ? <Play size={17} aria-hidden /> : audio ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+        <span>{dice}</span>
+      </button>
+    )}
+    </>
   );
 }
 
