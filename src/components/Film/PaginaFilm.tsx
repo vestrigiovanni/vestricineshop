@@ -131,7 +131,7 @@ export default function PaginaFilm({ dati, sceltoId, avviso, dalLink }: {
           {/* Con `key` gli atti rinascono quando si scopre che l'utente vuole meno movimento:
               altrimenti Motion lascia addosso l'opacità del primo fotogramma, e restano al buio. */}
           <Fragment key={spento ? 'fermo' : 'mosso'}>
-            <Schermo dati={dati} tatto={tatto} finale={finale} spento={spento} carico={carico} onPronto={apri} onPieno={setPieno} />
+            <Schermo dati={dati} tatto={tatto} finale={finale} spento={spento} aperta={aperta} carico={carico} onPronto={apri} onPieno={setPieno} />
             <Apertura titolo={film.title} luce={dati.luce} tatto={tatto} campo={campo} carico={carico} aperta={aperta} onSalta={apri} spento={spento}>
               <Giorni film={film} giorni={giorni} sceltoId={id} onScegli={scegli} spento={spento} />
             </Apertura>

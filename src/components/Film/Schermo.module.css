@@ -19,7 +19,7 @@
 .film[data-su] {
   opacity: 1;
   transform: none;
-  transition: opacity 3.2s cubic-bezier(0.4, 0, 0.3, 1), transform 8s cubic-bezier(0.16, 0.6, 0.3, 1);
+  transition: opacity 2.6s cubic-bezier(0.4, 0, 0.3, 1), transform 8s cubic-bezier(0.16, 0.6, 0.3, 1);
 }
 /* Il video copre lo schermo come una foto. */
 .video {
@@ -126,6 +126,9 @@
   .audio { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); right: max(var(--v-margine), env(safe-area-inset-right, 0px)); }
 }
 
-/* Dove il computer fatica resta il fotogramma, e il video si vede solo in fondo. */
-:global([data-leggero]) .schermo:not([data-pieno]) .video { visibility: hidden; }
-:global([data-leggero]) .film { opacity: 1; transform: none; transition: none; }
+/* Dove il computer fatica il trailer si vede lo stesso: col processore, in una finestra
+ * vera, la pagina scorre a 58 fotogrammi al secondo col video e a 56 senza (24 dicembre
+ * 2026). Si toglie solo l'ingrandimento. */
+:global([data-leggero]) .film { transform: none; transition: opacity 1.6s ease-in-out; }
+/* Il video è già nella pagina quando arriva: per chi vuole meno movimento non si deve vedere neanche un attimo. */
+@media (prefers-reduced-motion: reduce) { .video { display: none; } }

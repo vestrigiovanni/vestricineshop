@@ -39,5 +39,4 @@
 @media (prefers-reduced-motion: reduce) {
   .foto, .quadro { transform: none; }
 }
-:global([data-leggero]) :is(.foto, .quadro, .intero) { transform: none; transition: none; }
-:global([data-leggero] [data-guarda='']) .intero { opacity: 1; }
+:global([data-leggero]) :is(.foto, .quadro) { transform: none; transition: none; }

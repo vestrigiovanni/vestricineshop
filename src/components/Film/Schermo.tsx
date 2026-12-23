@@ -11,10 +11,10 @@ import Quadri from './Quadri';
 import { morbido, stringi, useMollaPigra, useScorrimento, useTratto, type Tatto } from './scorrimento';
 import s from './Schermo.module.css';
 
-/** Nei primi secondi YouTube scrive titolo e tasti sopra al video: si aspetta che spariscano (millisecondi). */
-const PULITO = 3400;
-/** Quanto si sta al massimo davanti al logo: poi la pagina si apre su un fotogramma, e il trailer ci si dissolve sopra appena è pronto. */
-const ATTESA = 4500;
+/** Per tre secondi YouTube tiene i suoi tasti al centro del video: la dissolvenza parte prima, e quando il film si vede sono spariti (millisecondi). */
+const PULITO = 2200;
+/** Se dopo tanto il video non è partito (rete, risparmio energetico, blocchi) la pagina si apre su un fotogramma, e il trailer ci si dissolve sopra se arriva. */
+const ATTESA = 8000;
 /** Se neanche il fotogramma arriva, dopo altrettanto si apre lo stesso. */
 const COMUNQUE = 2500;
 /** Si taglia la testa del trailer (secondi): sono le sigle delle case di produzione. */
@@ -28,7 +28,7 @@ const PIANTATO = 8000;
 /** Quanto ci mettono i quadri a coprire il video (Quadri.module.css). */
 const COPERTO = 3600;
 /** Quanto buio c'è sopra al film dove si legge. */
-const BUIO = 0.68;
+const BUIO = 0.58;
 
 /** Il finale: da quando si affaccia a quando finisce la pagina. */
 const FERMO = (top: number, h: number, vh: number): [number, number] => [top - vh * 0.35, top + h - vh];
@@ -47,12 +47,14 @@ const TELEFONO_IN_PIEDI = '(max-width: 860px) and (orientation: portrait)';
  *
  * Va alla sua velocità: rallentato, YouTube ripete i fotogrammi e va a scatti.
  */
-export default function Schermo({ dati, tatto, finale, spento, carico, onPronto, onPieno }: {
+export default function Schermo({ dati, tatto, finale, spento, aperta, carico, onPronto, onPieno }: {
   dati: DatiPagina;
   tatto: Tatto;
   /** Il vuoto in fondo alla pagina dove il trailer resta solo. */
   finale: RefObject<HTMLElement | null>;
   spento: boolean;
+  /** La pagina è già aperta: vero anche prima del film, per chi ha saltato l'attesa. */
+  aperta: boolean;
   /** Quanto è pronto il film, da 0 a 1: accende il logo (Apertura.tsx). */
   carico: MotionValue<number>;
   /** Dietro c'è qualcosa da vedere: la pagina si può aprire. */
@@ -92,12 +94,12 @@ export default function Schermo({ dati, tatto, finale, spento, carico, onPronto,
     const t = setInterval(() => ascolta.current(), 300);
     return () => clearInterval(t);
   }, [acceso, va, riparte]);
-  // Si conta dall'inizio, anche se il video intanto è partito: davanti al logo non si resta oltre.
+  // Chi salta l'attesa trova un fotogramma, non il nero.
   useEffect(() => {
-    if (fase !== 'attesa') return;
-    const t = setTimeout(() => setFase('quadri'), ATTESA);
+    if (fase !== 'attesa' || (va && !aperta)) return;
+    const t = setTimeout(() => setFase('quadri'), aperta ? 0 : ATTESA);
     return () => clearTimeout(t);
-  }, [fase]);
+  }, [fase, va, aperta]);
   useEffect(() => {
     if (fase !== 'quadri' || conFoto) return;
     const t = setTimeout(() => setConFoto(true), COMUNQUE);
@@ -160,7 +162,7 @@ export default function Schermo({ dati, tatto, finale, spento, carico, onPronto,
   const pronto = fase === 'film' || (fase === 'quadri' && conFoto);
   useEffect(() => {
     if (pronto) { onPronto(); const a = animate(carico, 1, { duration: 0.35 }); return () => a.stop(); }
-    const a = va ? animate(carico, 0.95, { duration: PULITO / 1000, ease: 'linear' }) : animate(carico, 0.8, { duration: ATTESA / 1000, ease: [0.2, 0.5, 0.4, 1] });
+    const a = va ? animate(carico, 0.95, { duration: PULITO / 1000, ease: 'linear' }) : animate(carico, 0.8, { duration: 5, ease: [0.2, 0.5, 0.4, 1] });
     return () => a.stop();
   }, [pronto, va, carico, onPronto]);
 
@@ -246,7 +248,7 @@ export default function Schermo({ dati, tatto, finale, spento, carico, onPronto,
     <div ref={root} className={s.schermo} data-guarda={pieno && fase === 'film' ? 'film' : ''} data-pieno={pieno ? '' : undefined}>
       <div className={s.film} data-su={fase !== 'attesa' ? '' : undefined} aria-hidden>
         {luce.sfondo && <motion.div className={s.intorno} style={{ backgroundImage: `url(${luce.sfondo})`, opacity: intorno }} />}
-        {acceso && trailer && montato && (
+        {acceso && trailer && montato && !spento && (
           <motion.div className={s.video} style={{ x, y: yy, scale }}>
             <iframe {...iframe} src={`${iframe.src}&start=${inizio}`} style={{ clipPath: `inset(${bande.sopra * 100}% ${bande.lati * 100}%)` }} title={`Trailer di ${film.title}, senza audio`} />
           </motion.div>

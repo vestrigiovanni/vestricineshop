@@ -15,16 +15,16 @@ import { prefersMotion } from './shared';
  */
 export function useTrailerMuto(root: RefObject<HTMLElement | null>, trailerKey: string, subito = false) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [acceso, setAcceso] = useState(false);
+  // La pagina del film aspetta il trailer per aprirsi: lì l'iframe è già nell'HTML che manda
+  // il server, e YouTube si carica insieme alla pagina invece che dopo il suo JavaScript.
+  const [acceso, setAcceso] = useState(subito && !!trailerKey);
   const [va, setVa] = useState(false);
   // Il trailer si accende quando la pagina ha finito di caricarsi (e il browser ha
   // un momento libero): l'apertura arriva prima, poi parte il video, lontano.
   useEffect(() => {
     // Senza movimento niente video che parte da solo: resta il fotogramma, e il trailer a richiesta.
-    if (!trailerKey || !prefersMotion()) return;
+    if (subito || !trailerKey || !prefersMotion()) return;
     let timer = 0;
-    // La pagina del film aspetta il trailer per aprirsi: lì si parte senza indugio.
-    if (subito) { timer = window.setTimeout(() => setAcceso(true), 0); return () => clearTimeout(timer); }
     const accendi = () => { timer = window.setTimeout(() => setAcceso(true), 1200); };
     if (document.readyState === 'complete') accendi();
     else addEventListener('load', accendi, { once: true });
