@@ -62,6 +62,27 @@ export function Premi({ film, className = '', quanti = 4 }: { film: Film; classN
 }
 
 /**
+ * I premi in grande (la sezione Oggi): il premio vinto è un titolo, col logo
+ * del festival grande; candidature e selezioni gli stanno sotto, più piccole.
+ * Se il film non ha vinto niente, salgono loro alla misura di mezzo.
+ */
+export function Palmares({ film, className = '', quanti = 4 }: { film: Film; className?: string; quanti?: number }) {
+  const lista = premi(film, quanti);
+  if (!lista.length) return null;
+  const haVinto = lista.some(p => p.vinto);
+  return (
+    <ul className={`${base.palmares} ${className}`} aria-label="Premi e festival">
+      {lista.map(p => (
+        <li key={p.chiave} data-taglia={p.vinto ? 'vinto' : haVinto ? 'altro' : 'medio'}>
+          <Festival p={p} lato={128} />
+          <span><strong>{p.titolo}</strong><span>{p.dove}</span></span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * I posti. "Esaurito" e "Ultimo posto" si dicono sempre; "Posti disponibili"
  * solo dove c'è spazio per dirlo (`sempre`), perché altrove lo dice già Prenota.
  */

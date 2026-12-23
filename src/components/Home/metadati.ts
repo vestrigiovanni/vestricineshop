@@ -1,5 +1,6 @@
 import { cinemaToday, formatShowDayLong, formatShowDayShort, formatShowTime, toCinemaDayKey } from '@/utils/cinemaDate';
 import { resolveFestival, type FestivalInfo } from './festivals';
+import { premioItaliano } from './premiItaliani';
 import { weighAward, type HomeMovie, type HomeShow } from './programma';
 
 /**
@@ -193,8 +194,8 @@ export function premi(f: Film, quanti = 4): Premio[] {
       const candidato = !vinto && p.nominated.length > 0;
       return {
         festival,
-        titolo: vinto ? maiuscola(p.prize) : candidato ? 'Candidatura' : 'Selezione ufficiale',
-        dove: `${candidato ? `${maiuscola(p.prize)}, ` : ''}${festival.breve}${anno}`,
+        titolo: vinto ? maiuscola(premioItaliano(p.prize)) : candidato ? 'Candidatura' : 'Selezione ufficiale',
+        dove: `${candidato ? `${maiuscola(premioItaliano(p.prize))}, ` : ''}${festival.breve}${anno}`,
         vinto,
         chiave: `${p.type}-${p.year}-${p.prize}`,
       };

@@ -330,6 +330,51 @@
   }
 }
 
+/* I premi in grande (Oggi). I loghi hanno gialli diversi fra loro: qui prendono tutti lo stesso oro. */
+.palmares {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 36px;
+  margin: 0;
+  padding: 0;
+}
+.palmares li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.palmares .festival {
+  width: 72px;
+  height: 72px;
+  filter: brightness(0) invert(0.71) sepia(1);
+}
+.palmares strong {
+  display: block;
+  color: var(--v-ink);
+  font: 600 17px/1.2 var(--v-font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.palmares strong + span {
+  display: block;
+  margin-top: 3px;
+  color: var(--v-tenue);
+  font-size: 14px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.palmares [data-taglia='vinto'] { flex-basis: 100%; gap: 24px; }
+.palmares [data-taglia='vinto'] .festival { width: 128px; height: 128px; }
+.palmares [data-taglia='vinto'] strong { color: #ecd9a4; font-size: clamp(26px, 2.5vw, 38px); line-height: 1.08; letter-spacing: -0.03em; }
+.palmares [data-taglia='vinto'] strong + span { margin-top: 8px; font-size: 19px; }
+.palmares [data-taglia='medio'] .festival { width: 92px; height: 92px; }
+.palmares [data-taglia='medio'] strong { font-size: 22px; }
+.palmares [data-taglia='medio'] strong + span { font-size: 16px; }
+.palmares [data-taglia='altro'] { flex: 1 1 220px; }
+
 /* I posti: "Ultimo posto" nel colore del film, "Esaurito" piano. */
 .posti {
   color: var(--v-tenue);
@@ -359,6 +404,18 @@
 }
 
 @media (max-width: 860px) {
+  .palmares { gap: 14px 20px; }
+  .palmares [data-taglia='vinto'] { gap: 16px; }
+  .palmares [data-taglia='vinto'] .festival { width: 84px; height: 84px; }
+  .palmares [data-taglia='vinto'] strong { font-size: 24px; }
+  .palmares [data-taglia='vinto'] strong + span { margin-top: 4px; font-size: 16px; }
+  .palmares [data-taglia='medio'] .festival { width: 64px; height: 64px; }
+  .palmares [data-taglia='medio'] strong { font-size: 18px; }
+  .palmares [data-taglia='medio'] strong + span { font-size: 14px; }
+  .palmares [data-taglia='altro'] { flex: 1 1 140px; gap: 10px; }
+  .palmares [data-taglia='altro'] .festival { width: 48px; height: 48px; }
+  .palmares [data-taglia='altro'] strong { font-size: 14px; }
+  .palmares [data-taglia='altro'] strong + span { font-size: 12.5px; }
   .premio .festival { width: 24px; height: 24px; }
   .premi { gap: 10px 18px; }
   .premioVoce { max-width: 120px; font-size: 11px; }
