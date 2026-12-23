@@ -6,11 +6,13 @@ export interface GroupedMovie {
   poster_path: string | null;
   backdrop_path: string | null;
   logo_path?: string | null;
+  /** Nel gestionale si è scelto di non usare il logo: si scrive il titolo, e non se ne cerca un altro. */
+  senzaLogo?: boolean;
   release_date: string;
   /** Anno già estratto lato server, per non calcolarlo dopo l'hydration. */
   release_year?: string;
   director?: string;
-  runtime?: number;
+  runtime?: number | null;
   isSoldOut?: boolean;
   cast?: string[];
   trailerKey?: string | null;

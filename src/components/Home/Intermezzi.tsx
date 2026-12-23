@@ -2,13 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useTrailer } from '@/context/TrailerContext';
+import { linkFilm } from '@/utils/linkFilm';
 import { trailerOf } from './programma';
 import { sala } from './metadati';
 import type { ConDate, Posto, SpecialeInSala } from './proiezioneSpeciale';
 import { useStanze, varDi } from './Luce';
 import { Posti } from './Dati';
-import { Film, Prenota, immagine, prefersMotion, useBook } from './shared';
+import { Film, Prenota, immagine, prefersMotion } from './shared';
 import base from './Home.module.css';
 import s from './Intermezzi.module.css';
 
@@ -47,7 +49,6 @@ function DateDelCinema({ posto, dati, classe }: { posto?: Posto; dati: SpecialeI
 /** Intermezzo 1, dopo Oggi: il banner a tutta larghezza, che si tocca per prenotare. */
 export function IntermezzoBanner({ dati, now }: Props) {
   const { stanze } = useStanze();
-  const book = useBook();
   // Con un banner solo, quello vale per lo schermo grande e per il telefono.
   const o: ConDate | undefined = dati.speciale.materiale?.banner?.orizzontale ?? dati.speciale.materiale?.banner?.verticale;
   const v: ConDate | undefined = dati.speciale.materiale?.banner?.verticale ?? o;
@@ -56,7 +57,7 @@ export function IntermezzoBanner({ dati, now }: Props) {
   return (
     <section className={s.banner} data-atto="intermezzo-banner" data-luce={dati.movie.id} style={varDi(stanze[dati.movie.id])}
       aria-label={`${dati.movie.title}, proiezione speciale`}>
-      <button type="button" className={s.manifesto} onClick={() => book(dati.show, dati.movie)}
+      <Link href={linkFilm(dati.movie, dati.show.id)} prefetch={false} className={s.manifesto}
         aria-label={`Prenota ${dati.movie.title}, proiezione speciale: ${dati.periodo.toLowerCase()}`}>
         <span className={`${s.cornice} ${s.oriz}`} style={{ aspectRatio: `${o.w} / ${o.h}` }}>
           <Image src={immagine(o.src)} alt="" fill sizes="100vw" />
@@ -66,7 +67,7 @@ export function IntermezzoBanner({ dati, now }: Props) {
           <Image src={immagine(v.src)} alt="" fill sizes="100vw" />
           <DateDelCinema posto={v.date} dati={dati} classe={quale(v)} />
         </span>
-      </button>
+      </Link>
       <div className={s.piede}>
         <p className={s.riga}>{doveQuando(dati)}</p>
         <div className={s.azioni}>

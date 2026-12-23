@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import ClientFooter from '../components/ClientFooter';
+import { SITO } from '@/utils/linkFilm';
 import './globals.css';
 import '@/components/cabina/cabina.css';
 import { cabSerif, cabMono, homeTitoli, homeDati, homeTesto } from '@/components/cabina/fonts';
@@ -41,6 +42,8 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
+  // Le anteprime dei link (WhatsApp) vogliono indirizzi interi.
+  metadataBase: new URL(SITO),
   title: 'Vestri Cinema',
   description: 'Vestri Cinema: i film in sala, gli orari e la prenotazione dei posti.',
 };

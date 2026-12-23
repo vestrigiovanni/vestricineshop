@@ -1,0 +1,88 @@
+/* La fine: il trailer che si prende lo schermo. */
+.finale {
+  position: relative;
+  height: 280vh;
+  height: 280svh;
+  background: #000;
+}
+.palco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.schermo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+.sfondo { display: none; position: absolute; inset: 0; background-size: 100% 100%; }
+/* La luce del film sta intorno al video e si perde nel nero: il protagonista è lui. */
+.sfondo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.62) 18%, rgba(0, 0, 0, 0.42) 32%, rgba(0, 0, 0, 0.42) 56%, rgba(0, 0, 0, 0.7) 74%, #000 100%);
+}
+
+/* Il video copre lo schermo come una foto. */
+.video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 177.78vh);
+  height: max(100vh, 56.25vw);
+  width: max(100vw, 177.78svh);
+  height: max(100svh, 56.25vw);
+  translate: -50% -50%;
+}
+.iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; transform: scale(var(--zoom, 1)); }
+.attesa { position: absolute; inset: 0; transition: opacity var(--m-scena) var(--m-esce); }
+.attesa[data-via] { opacity: 0; }
+.attesa img { object-fit: cover; }
+
+.audio {
+  position: absolute;
+  z-index: 2;
+  right: var(--v-margine);
+  bottom: calc(38px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 17px 0 14px;
+  border-radius: 999px;
+  background: rgba(20, 20, 22, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(245, 245, 247, 0.14);
+  color: var(--v-ink);
+  font: 500 15px/1 var(--v-font);
+  letter-spacing: -0.014em;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  pointer-events: none;
+  transition: opacity var(--m-breve) var(--m-esce), transform var(--m-breve) var(--m-esce);
+}
+.audio[data-su] { opacity: 1; transform: none; pointer-events: auto; }
+.audio[data-su]:active { transform: scale(0.96); }
+
+/* Dove il banco e l'audio non stanno in fila, l'audio va sopra. */
+@media (max-width: 1100px) {
+  .audio { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* In verticale il trailer non si taglia: intero, largo quanto lo schermo, nella luce del film. */
+@media (max-width: 860px) and (orientation: portrait) {
+  .sfondo { display: block; }
+  .video:not([data-foto]) { top: 44%; width: 100vw; height: 56.25vw; }
+  /* Le bande nere del video si tagliano via: dietro c'è già la luce. */
+  .iframe { transform: none; clip-path: inset(var(--sopra, 0%) var(--lati, 0%)); }
+  .audio { left: 0; right: 0; width: max-content; margin-inline: auto; bottom: auto; top: calc(44% + 28.125vw + 20px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finale { height: 100svh; }
+}
+:global([data-leggero]) .schermo { clip-path: none !important; }
+:global([data-leggero]) .video { transform: none !important; }

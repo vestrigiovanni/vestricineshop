@@ -26,6 +26,13 @@
   margin: 0;
 }
 
+/* Lo scorrimento animato si chiede dove serve (`behavior: 'smooth'`), mai per tutto
+ * il sito: scrollcraft.css lo accende su <html>, e così ogni cambio di pagina
+ * attraversava di corsa la pagina intera, all'andata e tornando indietro. */
+html:root {
+  scroll-behavior: auto;
+}
+
 html,
 body {
   max-width: 100vw;

@@ -1,8 +1,4 @@
-/**
- * Due servizi della home che vivono anche fuori di lei: la lingua scritta
- * come nella riga dei dati (la usa anche la prenotazione) e i vecchi link
- * `?film=` / `?subevent=`, che aprono la home su un film o su uno spettacolo.
- */
+/** La lingua scritta come nella riga dei dati: la usa la prenotazione. */
 import { getFullLanguageName } from '@/constants/languages';
 
 const norm = (value?: string | null) => (value || '').trim().toLowerCase();
@@ -40,37 +36,4 @@ export function languageLabel(language?: string, subtitles?: string, version?: s
   if (subtitles && hasSubtitles(subtitles)) parts.push(`SOTT. ${shortLanguage(subtitles)}`);
   if (version && version.trim() && version !== 'Versione Originale') parts.push(version.trim().toUpperCase());
   return parts.join(' · ');
-}
-
-/**
- * `?film=<tmdbId>`: il film da cui parte l'hero. Serve ai vecchi link della
- * pagina film, che ora portano alla home. Un film che non è in programmazione
- * si ignora.
- */
-export function pickInitialMovieId(
-  movies: { id: number }[],
-  film?: string | string[] | null
-): number | null {
-  const raw = Array.isArray(film) ? film[0] : film;
-  if (!raw || !/^\d+$/.test(raw)) return null;
-  const id = Number(raw);
-  return movies.some(m => m.id === id) ? id : null;
-}
-
-/**
- * `?subevent=`: i vecchi link della pagina film potevano portare dritti a uno
- * spettacolo. Si apre la prenotazione solo se lo spettacolo è del film scelto
- * e si può ancora prenotare; altrimenti basta la home su quel film.
- */
-export function pickInitialSubeventId(
-  movies: { id: number; subevents: { id: number; isSoldOut?: boolean }[] }[],
-  movieId: number | null,
-  subevent?: string | string[] | null
-): number | null {
-  const raw = Array.isArray(subevent) ? subevent[0] : subevent;
-  if (movieId == null || !raw || !/^\d+$/.test(raw)) return null;
-  const id = Number(raw);
-  const movie = movies.find(m => m.id === movieId);
-  const show = movie?.subevents.find(s => s.id === id);
-  return show && !show.isSoldOut ? id : null;
 }

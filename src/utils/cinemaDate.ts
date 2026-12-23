@@ -51,6 +51,11 @@ export function formatDayNumber(value: Date | string): string {
   return formatInTimeZone(toDate(value), CINEMA_TIMEZONE, 'd');
 }
 
+/** Una data scritta come si vuole ("EEEE", "d MMM"), sempre in italiano e sul fuso di sala. */
+export function formatInCinema(value: Date | string, forma: string): string {
+  return formatInTimeZone(toDate(value), CINEMA_TIMEZONE, forma, { locale: it });
+}
+
 /** Chiave di raggruppamento per giorno di sala: "2026-07-30". */
 export function toCinemaDayKey(value: Date | string): string {
   return formatInTimeZone(toDate(value), CINEMA_TIMEZONE, 'yyyy-MM-dd');

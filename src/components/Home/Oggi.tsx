@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { linkFilm } from '@/utils/linkFilm';
 import { nextShow, type Slot } from './programma';
 import { Cartellino, Palmares, Posti, Quando } from './Dati';
 import { useStanze, varDi } from './Luce';
 import { leggiOrologio, minutiDi } from './orologio';
-import { Film, FilmLogo, Prenota, Show, Vicina, giornoDi, img, ora, prefersMotion, useBook } from './shared';
+import { Film, FilmLogo, Prenota, Show, Vicina, giornoDi, img, ora, prefersMotion } from './shared';
 import base from './Home.module.css';
 import s from './Oggi.module.css';
 
@@ -119,14 +121,13 @@ const centriDi = (atto: HTMLElement) => [...atto.querySelectorAll('[data-cornice
 
 /** Prenota e posti: sul computer nella colonna ferma, sul telefono sotto ogni film. */
 function Azione({ film, show, now }: { film: Film; show: Show; now: Date }) {
-  const book = useBook();
-  // Esaurito oggi, ma con un'altra data: "Altre date" apre la sua scheda.
+  // Esaurito oggi, ma con un'altra data: "Altre date" apre la sua pagina, su quella.
   const altra = show.isSoldOut ? nextShow(film, now) : null;
   return (
     <div className={s.azione}>
       <Prenota show={show} film={film} now={now} />
       {!show.isSoldOut && <Posti show={show} sempre />}
-      {altra && !altra.isSoldOut && <button type="button" className={base.prenotaLink} onClick={() => book(altra as Show, film)}>Altre date</button>}
+      {altra && !altra.isSoldOut && <Link href={linkFilm(film, altra.id)} prefetch={false} className={base.prenotaLink}>Altre date</Link>}
     </div>
   );
 }

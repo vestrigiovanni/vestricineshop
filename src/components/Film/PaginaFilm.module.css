@@ -1,0 +1,49 @@
+/* La pagina di un film: nero vero, e i colori del suo logo. */
+.pagina { min-height: 100vh; background: #000; }
+
+/* L'altezza dello schermo con le barre del telefono aperte, da misurare (scorrimento.ts). */
+.sonda { position: absolute; top: 0; left: 0; width: 0; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
+
+/* Un velo dietro a marchio e Condividi: il racconto ci passa sotto senza
+ * scriverci sopra, e si leggono anche sul bianco di un trailer. Sta sotto al
+ * logo del film (Apertura.module.css), che in cima ha già il suo nero. */
+.velo {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: calc(118px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.66) 42%, rgba(0, 0, 0, 0.24) 76%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+
+/* In cima restano solo due cose: la via di casa e Condividi. */
+.marchio, .condividi {
+  position: fixed;
+  z-index: 10;
+  top: calc(20px + env(safe-area-inset-top, 0px));
+}
+.marchio { left: var(--v-margine); display: block; padding: 2px; margin: -2px; }
+.marchio img { display: block; width: auto; height: 40px; }
+.condividi {
+  right: var(--v-margine);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -2px -14px 0 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--v-ink);
+  font: 500 15px/1 var(--v-font);
+  letter-spacing: -0.014em;
+  transition: background-color var(--m-rapida) var(--m-esce), transform var(--m-tocco) var(--m-esce);
+}
+.condividi:active { transform: scale(0.95); }
+@media (hover: hover) and (pointer: fine) {
+  .condividi:hover { background: rgba(245, 245, 247, 0.1); }
+}
+@media (max-width: 860px) {
+  .marchio img { height: 36px; }
+  .condividi { padding: 0 12px; margin-right: -12px; }
+  .condividi > span:not([role]) { display: none; }
+}

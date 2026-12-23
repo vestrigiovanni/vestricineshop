@@ -1,8 +1,10 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { getTMDBImageUrl } from '@/services/tmdb.utils';
+import { linkFilm } from '@/utils/linkFilm';
 import { Posti } from './Dati';
 import { quando, type Film, type Show } from './metadati';
 import base from './Home.module.css';
@@ -34,30 +36,26 @@ export function vaiA(selector: string, sopra = 64) {
 // ─── Prenotazione ─────────────────────────────────────────────────────────
 
 /**
- * Che cosa fa Prenota: porta il film nell'apertura, con la sua scheda intera
- * (trama, premi, giorni e orari), e da lì si apre il cassetto. Così era prima
- * del 18 ottobre, e così l'ha rivoluto Giovanni il 26.
- */
-export type BookFn = (show: Show, film: Film) => void;
-export const BookContext = createContext<BookFn>(() => {});
-export const useBook = () => useContext(BookContext);
-
-/**
  * Prenota: l'unica azione della pagina, con un'etichetta sola. Pieno (la
  * pillola, nel colore del film) o come link ("Prenota ›") dentro una scheda.
+ *
+ * Porta alla pagina di quel film, con quella proiezione già scelta: si prenota
+ * da lì (Giovanni, 23 dicembre 2026). Fino ad allora riportava in cima alla
+ * home, dentro la scheda dell'apertura. È un link vero: tornando indietro col
+ * browser si ritrova la home dov'era. Niente precaricamento: in home ce ne sono
+ * decine, e ognuno farebbe leggere una pagina intera al server.
  */
 export function Prenota({ show, film, now, variante = 'pieno', className = '' }: { show: Show; film: Film; now: Date; variante?: 'pieno' | 'link'; className?: string }) {
-  const book = useBook();
   if (show.isSoldOut) return <Posti show={show} className={`${base.esaurito} ${className}`} />;
   return (
-    <button
-      type="button"
+    <Link
+      href={linkFilm(film, show.id)}
+      prefetch={false}
       className={`${variante === 'pieno' ? base.prenota : base.prenotaLink} ${className}`}
-      onClick={() => book(show, film)}
       aria-label={`Prenota ${film.title}, ${quando(show, now).toLowerCase()}`}
     >
       Prenota
-    </button>
+    </Link>
   );
 }
 

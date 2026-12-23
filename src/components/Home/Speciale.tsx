@@ -27,8 +27,8 @@ import s from './Speciale.module.css';
  * nel Firefox di Giovanni, sono le cose che costano (vedi scroll-craft-home).
  * Si muovono solo le frasi della critica, legate allo scorrimento (Critica.tsx).
  *
- * Prenota fa quello che fa ovunque: porta il film nell'apertura, con la scheda
- * intera e i giorni.
+ * Prenota fa quello che fa ovunque: porta alla pagina del film, con quella
+ * proiezione già scelta.
  */
 export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; now: Date }) {
   const { openTrailer } = useTrailer();
