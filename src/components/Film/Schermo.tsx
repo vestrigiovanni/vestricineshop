@@ -13,8 +13,10 @@ import s from './Schermo.module.css';
 
 /** Nei primi secondi YouTube scrive titolo e tasti sopra al video: si aspetta che spariscano (millisecondi). */
 const PULITO = 3400;
-/** Se dopo tanto il video non è partito (risparmio energetico, blocchi) la pagina si apre coi fotogrammi. */
-const RINUNCIA = 7000;
+/** Quanto si sta al massimo davanti al logo: poi la pagina si apre su un fotogramma, e il trailer ci si dissolve sopra appena è pronto. */
+const ATTESA = 4500;
+/** Se neanche il fotogramma arriva, dopo altrettanto si apre lo stesso. */
+const COMUNQUE = 2500;
 /** Si taglia la testa del trailer (secondi): sono le sigle delle case di produzione. */
 const INIZIO = 12;
 /** E la coda, coi cartelli delle date e i video suggeriti: lì arrivano i quadri. */
@@ -90,11 +92,17 @@ export default function Schermo({ dati, tatto, finale, spento, carico, onPronto,
     const t = setInterval(() => ascolta.current(), 300);
     return () => clearInterval(t);
   }, [acceso, va, riparte]);
+  // Si conta dall'inizio, anche se il video intanto è partito: davanti al logo non si resta oltre.
   useEffect(() => {
-    if (va || !trailer) return;
-    const t = setTimeout(() => setFase('quadri'), RINUNCIA);
+    if (fase !== 'attesa') return;
+    const t = setTimeout(() => setFase('quadri'), ATTESA);
     return () => clearTimeout(t);
-  }, [va, trailer]);
+  }, [fase]);
+  useEffect(() => {
+    if (fase !== 'quadri' || conFoto) return;
+    const t = setTimeout(() => setConFoto(true), COMUNQUE);
+    return () => clearTimeout(t);
+  }, [fase, conFoto]);
   useEffect(() => {
     if (!va) return;
     // Da muto YouTube accende i sottotitoli automatici ("[singing]"): via.
@@ -152,7 +160,7 @@ export default function Schermo({ dati, tatto, finale, spento, carico, onPronto,
   const pronto = fase === 'film' || (fase === 'quadri' && conFoto);
   useEffect(() => {
     if (pronto) { onPronto(); const a = animate(carico, 1, { duration: 0.35 }); return () => a.stop(); }
-    const a = va ? animate(carico, 1, { duration: PULITO / 1000, ease: 'linear' }) : animate(carico, 0.62, { duration: 5, ease: [0.1, 0.6, 0.3, 1] });
+    const a = va ? animate(carico, 0.95, { duration: PULITO / 1000, ease: 'linear' }) : animate(carico, 0.8, { duration: ATTESA / 1000, ease: [0.2, 0.5, 0.4, 1] });
     return () => a.stop();
   }, [pronto, va, carico, onPronto]);
 
@@ -243,7 +251,7 @@ export default function Schermo({ dati, tatto, finale, spento, carico, onPronto,
             <iframe {...iframe} src={`${iframe.src}&start=${inizio}`} style={{ clipPath: `inset(${bande.sopra * 100}% ${bande.lati * 100}%)` }} title={`Trailer di ${film.title}, senza audio`} />
           </motion.div>
         )}
-        <Quadri foto={fondali} intero={fase === 'quadri'} mosaico={finito || (fase === 'quadri' && pieno)} prepara={prepara || fase === 'quadri'} mosso={!spento} onPronto={() => setConFoto(true)} />
+        <Quadri foto={fondali} intero={fase === 'quadri'} mosaico={finito || (fase === 'quadri' && pieno)} prepara={prepara || (fase === 'quadri' && (!trailer || spento))} mosso={!spento} onPronto={() => setConFoto(true)} />
         <motion.div className={s.velo} style={{ opacity: velo }} />
       </div>
       <motion.div className={s.buio} style={{ opacity: buio }} aria-hidden />
