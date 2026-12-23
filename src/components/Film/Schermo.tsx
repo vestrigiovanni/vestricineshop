@@ -28,7 +28,7 @@ const PIANTATO = 8000;
 /** Quanto ci mettono i quadri a coprire il video (Quadri.module.css). */
 const COPERTO = 3600;
 /** Quanto buio c'è sopra al film dove si legge. */
-const BUIO = 0.58;
+const BUIO = 0.36;
 
 /** Il finale: da quando si affaccia a quando finisce la pagina. */
 const FERMO = (top: number, h: number, vh: number): [number, number] => [top - vh * 0.35, top + h - vh];

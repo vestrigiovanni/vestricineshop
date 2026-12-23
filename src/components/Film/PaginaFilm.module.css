@@ -1,5 +1,7 @@
 /* La pagina di un film: nero vero, e i colori del suo logo. */
 .pagina { min-height: 100vh; background: #000; }
+/* I testi secondari stanno sopra al trailer, anche nelle scene chiare: grigio quasi bianco. */
+.pagina.pagina { --v-tenue: #d2d2d7; }
 
 /* L'altezza dello schermo con le barre del telefono aperte, da misurare (scorrimento.ts). */
 .sonda { position: absolute; top: 0; left: 0; width: 0; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }

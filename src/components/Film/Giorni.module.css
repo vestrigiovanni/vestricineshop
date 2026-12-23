@@ -28,7 +28,7 @@
   min-width: 62px;
   padding: 10px 8px 11px;
   border-radius: 18px;
-  background: rgba(245, 245, 247, 0.07);
+  background: rgba(18, 18, 20, 0.52);
   color: var(--v-tenue);
   font-size: 12.5px;
   line-height: 1.25;
@@ -46,7 +46,7 @@
 .tappa[data-scelto] strong { color: var(--f-accento-ink); }
 .tappa[data-esaurito]:not([data-scelto]) strong { color: var(--v-tenue); text-decoration: line-through; text-decoration-thickness: 1px; }
 @media (hover: hover) and (pointer: fine) {
-  .tappa:not([data-scelto]):hover { background: rgba(245, 245, 247, 0.13); }
+  .tappa:not([data-scelto]):hover { background: rgba(44, 44, 48, 0.62); }
 }
 
 /* ─── Un giorno: la data a sinistra, i suoi orari a destra ─── */
@@ -84,13 +84,13 @@
   min-height: 88px;
   padding: 16px 24px;
   border-radius: 24px;
-  background: rgba(245, 245, 247, 0.065);
+  background: rgba(18, 18, 20, 0.52);
   color: var(--v-ink);
   transition: background-color var(--m-rapida) var(--m-esce), transform var(--m-tocco) var(--m-esce);
 }
 .orario:active { transform: scale(0.985); }
 @media (hover: hover) and (pointer: fine) {
-  .orario:hover { background: rgba(245, 245, 247, 0.1); }
+  .orario:hover { background: rgba(44, 44, 48, 0.62); }
 }
 .giorni .orario:focus-visible { border-radius: 24px; }
 .anello {
