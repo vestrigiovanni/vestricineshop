@@ -145,15 +145,8 @@
   .voci ul { columns: 1; }
 }
 
-/* «Critica dal trailer» e il carattere preso dal trailer, accanto. */
+/* «Critica dal trailer». */
 .leggiTrailer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.carattere {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  opacity: 0.85;
-}
 
 /* «Chi ha le foto?»: i film in programma divisi per come sta il materiale. */
 .candidati { margin: 0 0 22px; }

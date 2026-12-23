@@ -34,7 +34,6 @@ export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; no
   const { openTrailer } = useTrailer();
   const { stanze } = useStanze();
   const { speciale, movie, show, orari } = dati;
-  const carattere = speciale.carattere;
   const trailer = trailerOf(movie);
   const dove = sala(show);
   // "ogni giorno alle 16:00 e alle 21:00": gli orari, non le date.
@@ -75,15 +74,10 @@ export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; no
         </div>
       </div>
 
-      {carattere && (
-        // Il carattere del trailer, servito dal sito: nessuna richiesta a Google.
-        <style>{`@font-face{font-family:'Critica ${carattere.famiglia}';src:url('${carattere.src}') format('woff2');font-weight:${carattere.peso};font-display:swap}`}</style>
-      )}
       {speciale.citazioni.map(c => {
         const logo = c.fonte ? logoTestata(c.fonte) : null;
         return (
           <Critica key={`${c.fonte}-${c.testo}`} className={s.citazione} testo={c.testo}
-            style={carattere ? ({ '--cit-font': `'Critica ${carattere.famiglia}'`, '--cit-peso': carattere.peso } as React.CSSProperties) : undefined}
             fondale={<Image src={immagine(c.fondale, 'original')} alt="" fill sizes="100vw" className={s.fondale} />}
             // Come nel trailer: «NOME, testata»; la testata col suo logo ufficiale, se l'abbiamo.
             firma={<>

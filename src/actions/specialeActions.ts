@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { checkAdminSession } from '@/actions/authActions';
 import { tutteLeSpeciali, type SpecialeSalvata } from '@/services/speciali';
-import type { Carattere, Citazione, Materiale } from '@/components/Home/proiezioneSpeciale';
+import type { Citazione, Materiale } from '@/components/Home/proiezioneSpeciale';
 import { testo, trovaPagina } from '@/services/stampa/distributori';
 import { distribuitoDa, distributoreItaliano, notaArea, type Area } from '@/services/stampa/italiani';
 import { slug } from '@/services/stampa/scegli';
@@ -72,7 +72,6 @@ export interface DatiSpeciale {
   casaLogo: string;
   fondale: string;
   citazioni: Citazione[];
-  carattere: Carattere | null;
   materiale: Materiale | null;
 }
 
@@ -96,9 +95,6 @@ export async function specialeSalva(d: DatiSpeciale): Promise<Esito<{ id: string
       casaLogo: pulito(d.casaLogo),
       fondale: pulito(d.fondale),
       citazioni: citazioni as unknown as Prisma.InputJsonValue,
-      carattere: d.carattere?.src && d.carattere.famiglia
-        ? ({ famiglia: pulito(d.carattere.famiglia), peso: Number(d.carattere.peso) || 400, src: pulito(d.carattere.src) } as Prisma.InputJsonValue)
-        : Prisma.DbNull,
       materiale: d.materiale ? (d.materiale as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     };
     const riga = d.id
@@ -365,7 +361,6 @@ export interface CriticaDalTrailer {
   messaggio: string;
   trailer: string;
   citazioni: Citazione[];
-  carattere: Carattere | null;
   /** Da quanti secondi la riga non cambia: se il Mac non risponde, la scheda lo dice. */
   ferma: number;
 }
@@ -380,7 +375,7 @@ export async function specialeCriticaChiedi(tmdbId: number): Promise<Esito> {
   return esito('Chiedere la critica dal trailer', async () => {
     await soloGestionale();
     if (!Number.isInteger(tmdbId) || tmdbId <= 0) throw new Spiegato('Prima scegli il film.');
-    const dati = { stato: 'attesa', messaggio: 'Aspetto il Mac…', trailer: '', citazioni: [] as Prisma.InputJsonValue, carattere: Prisma.DbNull };
+    const dati = { stato: 'attesa', messaggio: 'Aspetto il Mac…', trailer: '', citazioni: [] as Prisma.InputJsonValue };
     await prisma.criticaTrailer.upsert({ where: { tmdbId }, create: { tmdbId, ...dati }, update: dati });
     return {};
   });
@@ -391,14 +386,13 @@ export async function specialeCriticaStato(tmdbId: number): Promise<Esito<{ crit
   return esito('Leggere la critica dal trailer', async () => {
     await soloGestionale();
     const r = await prisma.criticaTrailer.findUnique({ where: { tmdbId } });
-    if (!r) return { critica: { stato: 'nessuna', messaggio: '', trailer: '', citazioni: [], carattere: null, ferma: 0 } as CriticaDalTrailer };
+    if (!r) return { critica: { stato: 'nessuna', messaggio: '', trailer: '', citazioni: [], ferma: 0 } as CriticaDalTrailer };
     return {
       critica: {
         stato: r.stato as CriticaDalTrailer['stato'],
         messaggio: r.messaggio,
         trailer: r.trailer,
         citazioni: Array.isArray(r.citazioni) ? (r.citazioni as unknown as Citazione[]) : [],
-        carattere: (r.carattere as unknown as Carattere | null) ?? null,
         ferma: Math.round((Date.now() - r.updatedAt.getTime()) / 1000),
       },
     };

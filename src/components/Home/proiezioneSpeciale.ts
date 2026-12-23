@@ -21,17 +21,6 @@ export interface Citazione {
   critico?: string;
 }
 
-/**
- * Il carattere delle citazioni, il più simile a quello del trailer, scelto
- * fra quelli di Google Fonts da `scripts/critica-dal-trailer.mjs`. Il file
- * (woff2) sta sul sito: nessuna richiesta a Google da chi guarda la home.
- */
-export interface Carattere {
-  famiglia: string;
-  peso: number;
-  src: string;
-}
-
 /** Un'immagine del materiale del distributore, in `public/`. */
 export interface Immagine {
   src: string;
@@ -86,8 +75,6 @@ export interface ProiezioneSpeciale {
   /** Il fotogramma della pagina d'apertura. */
   fondale: string;
   citazioni: Citazione[];
-  /** Senza, le citazioni usano il carattere del sito. */
-  carattere?: Carattere;
   materiale?: Materiale;
 }
 

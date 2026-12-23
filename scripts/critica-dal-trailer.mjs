@@ -37,7 +37,6 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { accenta, citazioneDi, conAccento, gruppi, piuVotato, chiave, sporgenza, uniche } from './critica/leggi.mjs';
-import { carattereSimile, fileCarattere } from './critica/carattere.mjs';
 
 const run = promisify(execFile);
 const QUI = path.dirname(fileURLToPath(import.meta.url));
@@ -118,24 +117,6 @@ async function carica(a, file, nome) {
   const r = await fetch(`${a.sito}/api/speciale/immagine`, { method: 'POST', headers: { Authorization: `Bearer ${segreto()}` }, body: fd });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `Caricamento non riuscito (${r.status}).`);
-  return j.src;
-}
-
-/** Carica il file del carattere (woff2) dove stanno le immagini della proiezione speciale. */
-async function caricaCarattere(a, file, nome) {
-  const data = fs.readFileSync(file);
-  if (a.prova) {
-    const dove = path.join(RADICE, 'tmp', `critica-${a.tmdbId}`, nome);
-    fs.writeFileSync(dove, data);
-    return dove;
-  }
-  const fd = new FormData();
-  fd.append('file', new Blob([data], { type: 'font/woff2' }), nome);
-  fd.append('w', '1');
-  fd.append('h', '1');
-  const r = await fetch(`${a.sito}/api/speciale/immagine`, { method: 'POST', headers: { Authorization: `Bearer ${segreto()}` }, body: fd });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `Caricamento del carattere non riuscito (${r.status}).`);
   return j.src;
 }
 
@@ -297,7 +278,7 @@ async function leggiTrailer(a, tr, dir, bin) {
   const letti = (await leggi(bin, files)).map(j => ({ i: Number(path.basename(j.f, '.jpg')), righe: j.r, f: j.f }));
   const perIndice = new Map(letti.map(x => [x.i, x]));
   const gg = gruppi(letti);
-  if (!gg.length) return { citazioni: [], righeLette: [] };
+  if (!gg.length) return { citazioni: [] };
 
   const crop = await bande(video);
   // Attorno a ogni schermata c'è la dissolvenza: per un secondo la frase si
@@ -306,8 +287,6 @@ async function leggiTrailer(a, tr, dir, bin) {
   const occupati = new Set(gg.flatMap(g => Array.from({ length: g.ultimo - g.primo + 1 + 2 * MARGINE }, (_, k) => g.primo - MARGINE + k)));
   const usati = [];
   const citazioni = [];
-  /** Le righe delle frasi lette a piena risoluzione: servono a trovare il carattere. */
-  const righeLette = [];
   for (const [n, g] of gg.entries()) {
     // La frase più letta nel gruppo, e fra i fotogrammi che la mostrano quello dove il testo è più pieno.
     const testo = piuVotato(g.interi.map(x => x.testo));
@@ -329,12 +308,6 @@ async function leggiTrailer(a, tr, dir, bin) {
     const piena = vinta?.c ?? null;
     const scelto = vinta?.x ?? migliori[0];
     const grande = vinta?.file ?? grandi[0];
-    if (piena) {
-      const foto = path.join(qui, `riga-${n}.jpg`);
-      fs.copyFileSync(grande, foto);
-      // Le righe di almeno cinque lettere: le parole corte dicono poco sul disegno.
-      for (const r of piena.righe) if (chiave(r.t).length >= 5) righeLette.push({ foto, box: r.box, testo: r.t });
-    }
     const voti = g.interi.map(x => x.fonte);
     // La rilettura a piena risoluzione vince sulla lettura piccola quando è la stessa frase,
     // o quando è più lunga e comincia allo stesso modo (la piccola ne aveva perso un pezzo).
@@ -370,7 +343,7 @@ async function leggiTrailer(a, tr, dir, bin) {
     citazioni.push({ testo: frase, fonte, critico, fileSfondo, schermata: grande });
     console.log(`«${tr.nome}» ${n + 1}. “${frase}” — ${critico ? `${critico}, ` : ''}${fonte || '(testata non letta)'}  [${((scelto.i - 1) / FPS).toFixed(1)} s, sfondo ${sfondo != null ? `${((sfondo - 1) / FPS).toFixed(1)} s` : 'nessuno nitido'}]`);
   }
-  return { citazioni, righeLette };
+  return { citazioni };
 }
 
 // ── Il lavoro ────────────────────────────────────────────────────────────────
@@ -390,12 +363,10 @@ async function principale() {
 
     // Tutti i trailer italiani (al massimo tre): uno solo spesso ha una citazione, quello della riuscita ne ha sei.
     const lette = [];
-    const righeLette = [];
     for (const tr of trailer) {
       try {
         const r = await leggiTrailer(a, tr, dir, bin);
         lette.push(...r.citazioni);
-        righeLette.push(...r.righeLette);
       } catch (e) {
         // Un trailer che non si scarica non ferma gli altri.
         console.error(`«${tr.nome}»: ${e instanceof Error ? e.message : e}`);
@@ -426,24 +397,8 @@ async function principale() {
       console.log(`${n + 1}. “${c.testo}” — ${c.critico ? `${c.critico}, ` : ''}${c.fonte || '(testata non letta)'}  [sfondo ${c.fileSfondo ? 'dal trailer' : fondale ? 'TMDB' : 'nessuno'}]`);
     }
 
-    // Il carattere: le righe più lunghe, al massimo otto, contro i candidati di Google Fonts.
-    let carattere = null;
-    if (righeLette.length) {
-      await stato(a, { stato: 'lavoro', messaggio: 'Cerco il carattere più simile a quello del trailer…' });
-      const prove = path.join(dir, 'prove');
-      fs.mkdirSync(prove);
-      const scelte = righeLette.sort((x, y) => y.testo.length - x.testo.length).slice(0, 8);
-      const [primo] = await carattereSimile(scelte, prove);
-      const woff2 = primo && await fileCarattere(primo.famiglia, primo.peso, 'woff2');
-      if (woff2) {
-        const src = await caricaCarattere(a, woff2, `${primo.famiglia.replace(/\s+/g, '-')}-${primo.peso}.woff2`);
-        carattere = { famiglia: primo.famiglia, peso: primo.peso, src };
-        console.log(`Carattere: ${primo.famiglia} ${primo.peso} (somiglianza ${primo.punti.toFixed(2)})`);
-      }
-    }
-
-    await stato(a, { stato: 'fatto', messaggio: `${citazioni.length} citazioni dai trailer${carattere ? `, carattere ${carattere.famiglia}` : ''}.`, citazioni, ...(carattere ? { carattere } : {}) });
-    if (a.prova) fs.writeFileSync(path.join(RADICE, 'tmp', `critica-${a.tmdbId}`, 'citazioni.json'), JSON.stringify({ citazioni, carattere }, null, 2));
+    await stato(a, { stato: 'fatto', messaggio: `${citazioni.length} citazioni dai trailer.`, citazioni });
+    if (a.prova) fs.writeFileSync(path.join(RADICE, 'tmp', `critica-${a.tmdbId}`, 'citazioni.json'), JSON.stringify({ citazioni }, null, 2));
     avvisa(`${citazioni.length} citazioni pronte nella scheda.`);
   } catch (e) {
     const messaggio = e instanceof Error ? e.message : String(e);

@@ -40,7 +40,6 @@ function vuota(film?: FilmInProgramma): DatiSpeciale {
     casaLogo: '',
     fondale: '',
     citazioni: [],
-    carattere: null,
     materiale: null,
   };
 }
@@ -49,7 +48,7 @@ function daSalvata(x: SpecialeSalvata): DatiSpeciale {
   return {
     id: x.id, tmdbId: x.tmdbId, attiva: x.attiva, inizio: x.inizio, sopra: x.sopra,
     casaNome: x.casa.nome, casaLogo: x.casa.logo, fondale: x.fondale,
-    citazioni: x.citazioni, carattere: x.carattere ?? null, materiale: x.materiale ?? null,
+    citazioni: x.citazioni, materiale: x.materiale ?? null,
   };
 }
 
@@ -148,8 +147,7 @@ export default function SpecialeRoom() {
    * «Critica dal trailer»: segna la richiesta, apre vestricritica:// (l'app sul
    * Mac scarica il trailer italiano e lo legge) e aspetta la risposta. Le
    * citazioni arrivano nella bozza come se fossero state trascinate: in fondo,
-   * senza doppioni; il carattere del trailer va alle citazioni. Niente si salva
-   * finché Giovanni non preme «Salva».
+   * senza doppioni. Niente si salva finché Giovanni non preme «Salva».
    */
   async function criticaDalTrailer() {
     if (!bozza?.tmdbId) { errore('Prima scegli il film.'); return; }
@@ -175,7 +173,7 @@ export default function SpecialeRoom() {
               .filter(x => !gia.has(x.testo.trim().toLowerCase()))
               // Senza scena pulita nel trailer, un fotogramma TMDB come con «Citazione senza immagine».
               .map((x, k) => ({ ...x, fondale: x.fondale || tmdb?.fotogrammi[(b.citazioni.length + k + 1) % Math.max(1, tmdb.fotogrammi.length)] || '' }));
-            return { ...b, citazioni: [...b.citazioni, ...nuove], carattere: c.carattere ?? b.carattere };
+            return { ...b, citazioni: [...b.citazioni, ...nuove] };
           });
           toast(`${c.messaggio} Controlla frasi e testate, poi salva.`, 'ok');
           return;
@@ -402,17 +400,11 @@ export default function SpecialeRoom() {
             <Fotogrammi lista={tmdb?.fotogrammi ?? []} scelto={bozza.fondale} onScegli={p => cambia({ fondale: p })} />
           </Sezione>
 
-          <Sezione titolo="La critica" nota="Una frase per schermata, sul suo fotogramma. «Critica dal trailer» legge le citazioni dal trailer italiano su TMDB, con critico, testata e carattere. Oppure trascina le immagini qui sotto: una citazione per immagine, poi scrivi frase e testata. L’ordine si cambia trascinando le schede.">
+          <Sezione titolo="La critica" nota="Una frase per schermata, sul suo fotogramma. «Critica dal trailer» legge le citazioni dal trailer italiano su TMDB, con critico e testata. Oppure trascina le immagini qui sotto: una citazione per immagine, poi scrivi frase e testata. L’ordine si cambia trascinando le schede.">
             <div className={s.leggiTrailer}>
               <Button variant="fill" onClick={criticaDalTrailer} disabled={leggo !== null || !bozza.tmdbId}>
                 {leggo !== null ? <><Loader2 size={16} className={s.gira} /> {leggo}</> : <><Clapperboard size={16} /> Critica dal trailer</>}
               </Button>
-              {bozza.carattere && (
-                <span className={s.carattere}>
-                  Carattere dal trailer: <b>{bozza.carattere.famiglia} {bozza.carattere.peso}</b>
-                  <button type="button" className={stanza.iconBtn} onClick={() => cambia({ carattere: null })} title="Usa il carattere del sito" aria-label="Usa il carattere del sito"><X size={14} /></button>
-                </span>
-              )}
             </div>
             <Trascina etichetta="Trascina qui le immagini delle citazioni" multipla formato="fondale"
               onCaricate={cs => cambia({ citazioni: [...bozza.citazioni, ...cs.map(c => ({ testo: '', fonte: '', fondale: c.src }))] })} onErrore={errore} />

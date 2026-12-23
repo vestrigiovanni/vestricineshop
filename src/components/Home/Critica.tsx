@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import s from './Speciale.module.css';
 
@@ -18,11 +18,10 @@ import s from './Speciale.module.css';
  * Nel modo leggero (`data-leggero`) le parole restano accese e sfuma solo la
  * frase intera; con «riduci movimento» non si muove niente.
  */
-export function Critica({ testo, firma, className, style, fondale }: {
+export function Critica({ testo, firma, className, fondale }: {
   testo: string;
   firma: ReactNode;
   className: string;
-  style?: CSSProperties;
   fondale: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -39,7 +38,7 @@ export function Critica({ testo, firma, className, style, fondale }: {
   const parole = `“${testo}”`.split(/\s+/);
 
   return (
-    <figure ref={ref} className={className} data-trailer={style ? '' : undefined} style={style}>
+    <figure ref={ref} className={className}>
       {fondale}
       <div className={s.buio} />
       <motion.blockquote className={s.frase} style={fermo ? undefined : { opacity: opacita, y: sale }}>

@@ -269,7 +269,7 @@ model ProiezioneSpeciale {
   citazioni Json     @default("[]")
   /** Banner, locandina, trailer verticale e foto di scena: vedi `Materiale` in proiezioneSpeciale.ts. */
   materiale Json?
-  /** Il carattere delle citazioni preso dal trailer: { famiglia, peso, src }. */
+  /** Non più usato: la critica usa sempre il carattere del sito (dicembre 2026). */
   carattere Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -302,7 +302,7 @@ model CriticaTrailer {
   trailer   String   @default("")
   /** [{ testo, fonte, critico, fondale }] */
   citazioni Json     @default("[]")
-  /** { famiglia, peso, src } */
+  /** Non più usato: vedi ProiezioneSpeciale.carattere. */
   carattere Json?
   updatedAt DateTime @updatedAt
 }
