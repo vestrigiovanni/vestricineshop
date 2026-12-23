@@ -1,29 +1,66 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useTrailer } from '@/context/TrailerContext';
 import type { Slot } from './programma';
 import { Cartellino, Posti, Quando } from './Dati';
-import { Film, FilmLogo, Prenota, img } from './shared';
+import { Film, FilmLogo, Prenota, img, prefersMotion } from './shared';
 import { useTrailerMuto } from './trailerMuto';
 import base from './Home.module.css';
 import s from './Trailer.module.css';
 
+/** Quante parole del motto si stanno accendendo insieme. */
+const ONDA = 2.2;
+
 /**
- * Atto 4, le luci si spengono: silenzio voluto. La pagina scende nel buio e
- * resta una riga sola, il motto del film che sta per arrivare (se TMDB ne ha
- * uno: non se ne inventano).
+ * Atto 4, le luci si spengono: resta una riga sola, il motto del film che sta
+ * per arrivare (se TMDB ne ha uno: non se ne inventano). Le parole si accendono
+ * una dopo l'altra col passo di chi scorre, come la trama nella pagina del film.
+ * Fino al 23 dicembre 2026 il motto era piccolo in fondo a uno schermo intero
+ * di nero, e sembrava una pagina rotta: adesso arriva subito, in grande.
+ *
+ * Lo scorrimento scrive un numero solo (`--q`, da 0 a 1); il resto lo fa il
+ * foglio di stile. Senza `--q` (meno movimento, modo leggero) è tutto acceso.
  *
  * Il buio è dipinto nella pagina (una sfumatura che scorre con lei), non è la
  * luce d'ambiente che cala a tempo: quella, a tutto schermo, col processore
  * teneva lento un fotogramma su due proprio qui.
  */
 export function Silenzio({ film }: { film: Film }) {
-  const motto = (film.tagline || '').trim();
+  const parole = (film.tagline || '').trim().split(/\s+/).filter(Boolean);
+  const riga = useRef<HTMLParagraphElement>(null);
+  const n = parole.length;
+  useEffect(() => {
+    const el = riga.current;
+    if (!el || !prefersMotion()) return;
+    let raf = 0, cima = 0, alto = 1, ultimo = -1;
+    const misura = () => { const r = el.getBoundingClientRect(); cima = r.top + r.height / 2 + scrollY; alto = innerHeight; };
+    const leggi = () => {
+      raf = 0;
+      // Da quando il centro della riga è al 96% dello schermo a quando è al 48%.
+      const q = Math.round(Math.min(1, Math.max(0, (0.96 - (cima - scrollY) / alto) / 0.48)) * 1000) / 1000;
+      if (q !== ultimo) { ultimo = q; el.style.setProperty('--q', String(q)); }
+    };
+    const chiedi = () => { if (!raf) raf = requestAnimationFrame(leggi); };
+    const rimisura = () => { misura(); chiedi(); };
+    const io = new IntersectionObserver(entries => {
+      if (entries[entries.length - 1].isIntersecting) { rimisura(); addEventListener('scroll', chiedi, { passive: true }); }
+      else { removeEventListener('scroll', chiedi); chiedi(); }
+    }, { rootMargin: '20% 0px' });
+    io.observe(el);
+    addEventListener('resize', rimisura);
+    return () => { io.disconnect(); removeEventListener('scroll', chiedi); removeEventListener('resize', rimisura); cancelAnimationFrame(raf); };
+  }, [n]);
   return (
-    <section className={s.silenzio} data-atto="silenzio" data-sc-act="flow" data-luce="buio" data-motto={motto ? '' : undefined} aria-label="Si spengono le luci">
-      {motto && <p className={s.motto} data-sc-in>{motto}</p>}
+    <section className={s.silenzio} data-atto="silenzio" data-sc-act="flow" data-luce="buio" data-motto={n ? '' : undefined} aria-label="Si spengono le luci">
+      {n > 0 && (
+        <p ref={riga} className={s.motto} style={{ '--n': n + ONDA, '--onda': ONDA } as object}>
+          {parole.map((parola, i) => (
+            <Fragment key={i}>{i > 0 && ' '}<span className={s.parola} style={{ '--i': i } as object}>{parola}</span></Fragment>
+          ))}
+        </p>
+      )}
     </section>
   );
 }

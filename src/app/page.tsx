@@ -5,6 +5,7 @@ import HomePage from '@/components/Home/HomePage';
 import { specialiAttive } from '@/services/speciali';
 import { filmInProgramma, proiezioniInProgramma, sincronizzaInSottofondo } from '@/services/programmazione';
 import { withExtraBackdrops, withTaglines } from '@/services/filmImagery';
+import { withTrailerVisibili } from '@/services/trailerVisibile';
 import { daVecchioLink } from '@/utils/linkFilm';
 import styles from './page.module.css';
 
@@ -38,7 +39,8 @@ export default async function Home({
   // Fondali extra da TMDB (in cache per un giorno) per i film che nel catalogo
   // non ne hanno: sono la materia dei disegni che cambiano coi film in sala.
   // Lo stesso per il motto, che nel catalogo manca: letto da TMDB, in cache, senza scrivere.
-  const movies = await withTaglines(await withExtraBackdrops(catalogMovies));
+  // E via i trailer che YouTube non lascia vedere fuori da YouTube.
+  const movies = await withTrailerVisibili(await withTaglines(await withExtraBackdrops(catalogMovies)));
 
   // Ordinamento: Film disponibili prima, poi per data prossima proiezione
   movies.sort((a, b) => {

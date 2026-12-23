@@ -13,7 +13,7 @@ import { prefersMotion } from './shared';
  * montare), `va` (il video sta davvero andando, il fermo immagine può sparire),
  * gli attributi dell'iframe e `comanda` per parlargli.
  */
-export function useTrailerMuto(root: RefObject<HTMLElement | null>, trailerKey: string) {
+export function useTrailerMuto(root: RefObject<HTMLElement | null>, trailerKey: string, subito = false) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [acceso, setAcceso] = useState(false);
   const [va, setVa] = useState(false);
@@ -23,15 +23,17 @@ export function useTrailerMuto(root: RefObject<HTMLElement | null>, trailerKey: 
     // Senza movimento niente video che parte da solo: resta il fotogramma, e il trailer a richiesta.
     if (!trailerKey || !prefersMotion()) return;
     let timer = 0;
+    // La pagina del film aspetta il trailer per aprirsi: lì si parte senza indugio.
+    if (subito) { timer = window.setTimeout(() => setAcceso(true), 0); return () => clearTimeout(timer); }
     const accendi = () => { timer = window.setTimeout(() => setAcceso(true), 1200); };
     if (document.readyState === 'complete') accendi();
     else addEventListener('load', accendi, { once: true });
     return () => { removeEventListener('load', accendi); clearTimeout(timer); };
-  }, [trailerKey]);
+  }, [trailerKey, subito]);
 
   // L'orologio del trailer: dove sarebbe se fosse andato sempre da quando è partito.
   // Alcuni browser fermano i video muti fuori schermo; arrivando, lo si rimette in pari.
-  const orologio = useRef({ partito: 0, tempo: 0, durata: 0, stato: -1, muto: true });
+  const orologio = useRef({ partito: 0, tempo: 0, durata: 0, stato: -1, muto: true, risponde: false });
   useEffect(() => {
     if (!acceso) return;
     const ascolta = (e: MessageEvent) => {
@@ -41,6 +43,7 @@ export function useTrailerMuto(root: RefObject<HTMLElement | null>, trailerKey: 
         const info = d?.info;
         if (!info) return;
         const o = orologio.current;
+        o.risponde = true;
         if (typeof info.currentTime === 'number') o.tempo = info.currentTime;
         if (typeof info.duration === 'number' && info.duration > 0) o.durata = info.duration;
         if (typeof info.playerState === 'number') o.stato = info.playerState;
@@ -58,13 +61,17 @@ export function useTrailerMuto(root: RefObject<HTMLElement | null>, trailerKey: 
   }, [acceso]);
 
   const comanda = useCallback((func: string, args: unknown[] = []) => {
+    // Partendo subito il lettore può non essere pronto: un comando in anticipo lo rompe
+    // ("isExternalMethodAvailable is not a function") e il video non parte più.
+    if (subito && !orologio.current.risponde) return;
     frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
-  }, []);
+  }, [subito]);
 
   useEffect(() => {
     const el = root.current;
     if (!el || !acceso) return;
-    const io = new IntersectionObserver(entries => {
+    let inVista = false;
+    const arriva = new IntersectionObserver(entries => {
       // L'ultima voce: in uno scorrimento veloce ne arrivano più d'una.
       if (!entries[entries.length - 1].isIntersecting) return;
       const o = orologio.current;
@@ -73,8 +80,33 @@ export function useTrailerMuto(root: RefObject<HTMLElement | null>, trailerKey: 
       const dovrebbe = ((performance.now() - o.partito) / 1000) % o.durata;
       if (Math.abs(dovrebbe - o.tempo) > 4) comanda('seekTo', [dovrebbe, true]);
     }, { rootMargin: '100% 0px' });
-    io.observe(el);
-    return () => io.disconnect();
+    // Il browser e YouTube possono fermarlo anche dopo, a un passo dallo schermo o mentre
+    // lo si guarda, e da solo non riparte. Finché è in vista gli si dà il via appena
+    // risulta fermo: in pausa, finito, mai partito, o "in corso" col tempo che non avanza.
+    let visto = -1, fermoDa = 0;
+    const controlla = () => {
+      if (!inVista || document.hidden) return;
+      const o = orologio.current;
+      fermoDa = o.tempo === visto ? fermoDa + 1 : 0;
+      visto = o.tempo;
+      const carica = o.stato === 3;
+      if (o.stato === 0) comanda('seekTo', [0, true]);
+      if ((o.stato !== 1 && !carica) || fermoDa >= 4) { comanda('playVideo'); fermoDa = 0; }
+    };
+    const vista = new IntersectionObserver(entries => {
+      inVista = entries[entries.length - 1].isIntersecting;
+      controlla();
+    });
+    const passo = window.setInterval(controlla, 1000);
+    document.addEventListener('visibilitychange', controlla);
+    arriva.observe(el);
+    vista.observe(el);
+    return () => {
+      arriva.disconnect();
+      vista.disconnect();
+      clearInterval(passo);
+      document.removeEventListener('visibilitychange', controlla);
+    };
   }, [acceso, root, comanda]);
 
   const iframe = {

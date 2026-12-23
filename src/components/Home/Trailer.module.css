@@ -3,28 +3,30 @@
  * stanza al nero della sala. */
 .silenzio {
   position: relative;
-  min-height: 60vh;
-  min-height: 60svh;
-  display: grid;
-  place-items: end center;
-  padding: 0 var(--v-margine) 16vh;
+  min-height: 24vh;
+  min-height: 24svh;
   background: linear-gradient(to bottom, transparent 0%, rgba(7, 7, 8, 0.86) 46%, #070708 72%);
 }
-/* Col motto il silenzio dura uno schermo intero: c'è una riga da leggere. */
-.silenzio[data-motto] {
-  min-height: 100vh;
-  min-height: 100svh;
-  padding-bottom: 30vh;
-}
+/* Il motto sta vicino a quello che c'è prima e alla cornice del trailer, che ha già
+ * il suo margine: niente schermi vuoti sopra. */
+.silenzio[data-motto] { padding: clamp(56px, 12vh, 120px) var(--v-margine) clamp(24px, 4vh, 48px); }
 .motto {
-  margin: 0;
-  max-width: 26ch;
-  color: rgba(245, 245, 247, 0.82);
-  font: 500 clamp(22px, 2.4vw, 32px)/1.3 var(--v-font-display);
-  letter-spacing: -0.02em;
+  margin: 0 auto;
+  max-width: 16em;
+  color: var(--v-ink);
+  font: 600 clamp(38px, 6.4vw, 100px)/1.04 var(--v-font-display);
+  letter-spacing: -0.042em;
   text-align: center;
   text-wrap: balance;
 }
+/* Quanto è accesa ogni parola, da 0 a 1: l'onda passa da sinistra a destra. */
+.parola {
+  --k: clamp(0, calc((var(--q, 1) * var(--n) - var(--i)) / var(--onda)), 1);
+  display: inline-block;
+  opacity: calc(0.12 + var(--k) * 0.88);
+  transform: translate3d(0, calc((1 - var(--k)) * 0.34em), 0);
+}
+:global([data-leggero]) .parola { opacity: 1; transform: none; }
 
 /* ─── Atto 5: il trailer ─── */
 .trailer {
