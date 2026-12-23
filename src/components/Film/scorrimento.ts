@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { useMotionValue, useMotionValueEvent, useSpring, type MotionValue } from 'motion/react';
+import { ascoltaPendenza, type Verso } from './pendenza';
 
 /**
  * Lo scorrimento della pagina del film, letto una volta per tutti.
@@ -58,6 +59,50 @@ export const useMenoMovimento = () => useSyncExternalStore(
   () => false,
 );
 
+const GIRATO = '(orientation: landscape) and (pointer: coarse) and (max-height: 540px)';
+
+/**
+ * Il telefono girato in orizzontale è lo schermo del cinema: si va dritti al
+ * trailer, in fondo alla pagina. Rimettendolo in piedi si torna dov'era, a meno
+ * che nel frattempo non si sia andati altrove. Dice se adesso è girato.
+ */
+export function useGirato(attivo: boolean): boolean {
+  const girato = useSyncExternalStore(
+    fatto => { const m = matchMedia(GIRATO); m.addEventListener('change', fatto); return () => m.removeEventListener('change', fatto); },
+    () => matchMedia(GIRATO).matches,
+    () => false,
+  );
+  const prima = useRef({ y: 0, inFondo: false, valido: false });
+  const vecchio = useRef(false), eraInFondo = useRef(false);
+  useEffect(() => {
+    const manca = () => document.documentElement.scrollHeight - innerHeight - window.scrollY;
+    const segna = () => { if (!matchMedia(GIRATO).matches) prima.current = { y: window.scrollY, inFondo: manca() < innerHeight * 0.3, valido: true }; };
+    segna();
+    addEventListener('scroll', segna, { passive: true });
+    return () => removeEventListener('scroll', segna);
+  }, []);
+  useEffect(() => {
+    if (girato === vecchio.current) return;
+    vecchio.current = girato;
+    // Chi arriva col telefono già girato vede la pagina dall'inizio, come tutti.
+    if (!attivo || !prima.current.valido) return;
+    const { y, inFondo } = prima.current;
+    const vai = () => window.scrollTo({ top: girato || inFondo ? document.documentElement.scrollHeight : y, behavior: 'instant' });
+    if (!girato && !eraInFondo.current) return;
+    vai();
+    // Il telefono finisce di girarsi dopo: le misure cambiano ancora.
+    const t = [120, 420].map(ms => setTimeout(vai, ms));
+    return () => t.forEach(clearTimeout);
+  }, [girato, attivo]);
+  useEffect(() => {
+    if (!girato) return;
+    const segna = () => { eraInFondo.current = document.documentElement.scrollHeight - innerHeight - window.scrollY < innerHeight * 0.6; };
+    addEventListener('scroll', segna, { passive: true });
+    return () => removeEventListener('scroll', segna);
+  }, [girato]);
+  return girato;
+}
+
 export const stringi = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** Parte piano, corre, si posa: la curva di tutto ciò che segue il dito. */
 export const morbido = (v: number) => { const t = stringi(v); return t * t * (3 - 2 * t); };
@@ -104,39 +149,50 @@ export function useTratto(ref: RefObject<HTMLElement | null>, tratto: (top: numb
 }
 
 export interface Tatto {
-  /** Dov'è il mouse o il dito, da -1 a 1 sui due assi; torna a 0 quando se ne va. */
+  /** Dov'è il mouse o il dito, o da che parte pende il telefono: da -1 a 1 sui due assi. */
   x: MotionValue<number>;
   y: MotionValue<number>;
   /** Da 0 a 1 mentre si preme. */
   premuto: MotionValue<number>;
 }
 
+/** Quanti millisecondi la luce resta dov'era il dito: un tocco veloce si deve vedere. */
+const RESTA = 420;
+
 /**
- * Il mouse e il dito sull'apertura. Col dito si ascolta il tocco senza
- * bloccarlo (`passive`): la pagina scorre lo stesso, e intanto il logo lo segue.
+ * Il mouse, il dito e l'inclinazione del telefono sull'apertura. Col dito si
+ * ascolta il tocco senza bloccarlo (`passive`): la pagina scorre lo stesso, e
+ * intanto il logo lo segue. Finché si tocca comanda il dito; quando si lascia,
+ * torna a comandare l'inclinazione (senza sensori, il centro).
  */
 export function useTatto(ref: RefObject<HTMLElement | null>, spento: boolean): Tatto {
   const x = useMotionValue(0), y = useMotionValue(0), premuto = useMotionValue(0);
   useEffect(() => {
     const el = ref.current;
     if (!el || spento) return;
-    const verso = (cx: number, cy: number) => { x.set((cx / innerWidth) * 2 - 1); y.set((cy / innerHeight) * 2 - 1); };
-    const lascia = () => { x.set(0); y.set(0); premuto.set(0); };
+    let pende: Verso = { x: 0, y: 0 }, tocca = false, attesa = 0;
+    const riposo = () => { tocca = false; x.set(pende.x); y.set(pende.y); };
+    const verso = (cx: number, cy: number) => { clearTimeout(attesa); tocca = true; x.set((cx / innerWidth) * 2 - 1); y.set((cy / innerHeight) * 2 - 1); };
     const mouse = (e: PointerEvent) => { if (e.pointerType === 'mouse') verso(e.clientX, e.clientY); };
+    const esce = (e: PointerEvent) => { if (e.pointerType === 'mouse') { premuto.set(0); riposo(); } };
     const giu = () => premuto.set(1), su = () => premuto.set(0);
     const dito = (e: TouchEvent) => { const t = e.touches[0]; if (t) { verso(t.clientX, t.clientY); premuto.set(1); } };
+    const lascia = () => { premuto.set(0); clearTimeout(attesa); attesa = window.setTimeout(riposo, RESTA); };
     const passivo = { passive: true } as const;
     el.addEventListener('pointermove', mouse, passivo);
-    el.addEventListener('pointerleave', lascia);
+    el.addEventListener('pointerleave', esce);
     el.addEventListener('mousedown', giu);
     addEventListener('mouseup', su);
     el.addEventListener('touchstart', dito, passivo);
     el.addEventListener('touchmove', dito, passivo);
     el.addEventListener('touchend', lascia);
     el.addEventListener('touchcancel', lascia);
+    const viaPende = ascoltaPendenza(el, v => { pende = v; if (!tocca) riposo(); });
     return () => {
+      clearTimeout(attesa);
+      viaPende();
       el.removeEventListener('pointermove', mouse);
-      el.removeEventListener('pointerleave', lascia);
+      el.removeEventListener('pointerleave', esce);
       el.removeEventListener('mousedown', giu);
       removeEventListener('mouseup', su);
       el.removeEventListener('touchstart', dito);

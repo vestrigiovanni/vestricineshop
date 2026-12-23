@@ -1,47 +1,12 @@
-/* Il racconto del film, sul nero. */
-.racconto { position: relative; background: #000; }
+/* Il racconto del film: le parole sopra al trailer. */
+.racconto { position: relative; }
 
 .quadro {
-  position: relative;
-  min-height: 150vh;
-  min-height: 150svh;
-}
-/* Il fotogramma sta fermo mentre il testo gli scorre davanti. */
-.fermo {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
-  margin-bottom: -100vh;
-  margin-bottom: -100svh;
-  overflow: hidden;
-}
-.fotogramma { position: absolute; inset: 0; }
-.immagine { position: absolute; inset: 0; }
-.immagine img { object-fit: cover; object-position: center 30%; opacity: calc(var(--acceso, 1) * 0.82); }
-/* Il cast occupa tutta la larghezza: il fotogramma sta più indietro, o i personaggi non si leggono. */
-.quadro[data-quadro='cast'] .immagine img { opacity: calc(var(--acceso, 1) * 0.5); }
-/* Il nero torna verso i bordi: l'immagine non ha una fine, si perde.
- *
- * È un'immagine sola, non due `linear-gradient`: col processore Firefox le
- * sfumature CSS le ricalcola a ogni passo, a tutto schermo, e il racconto andava
- * a 5 fotogrammi al secondo (23 dicembre 2026). L'aspetto è lo stesso:
- * dall'alto nero, trasparente fra 34% e 58%, nero in fondo; da sinistra 0.8,
- * 0.46 a metà, 0.06. */
-.ombra {
-  position: absolute;
-  inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 100 100'%3E%3ClinearGradient id='v' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-opacity='1'/%3E%3Cstop offset='.34' stop-opacity='0'/%3E%3Cstop offset='.58' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='1'/%3E%3C/linearGradient%3E%3ClinearGradient id='o' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-opacity='.8'/%3E%3Cstop offset='.48' stop-opacity='.46'/%3E%3Cstop offset='1' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Crect width='100' height='100' fill='url(%23v)'/%3E%3Crect width='100' height='100' fill='url(%23o)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-}
-
-.testo {
-  position: relative;
-  z-index: 1;
   display: grid;
   align-content: center;
-  min-height: 150vh;
-  min-height: 150svh;
-  padding: 24vh var(--v-margine);
+  min-height: 112vh;
+  min-height: 112svh;
+  padding: 14vh var(--v-margine);
   max-width: 1320px;
   margin: 0 auto;
 }
@@ -55,57 +20,31 @@
   text-wrap: pretty;
 }
 
-/* ─── Regia e cast ─── */
+/* ─── Regia e cast: i titoli di coda ─── */
+.persone { display: grid; gap: clamp(40px, 7vh, 76px); }
+.voce { display: grid; grid-template-columns: clamp(84px, 11vw, 168px) minmax(0, 1fr); align-items: baseline; }
 .etichetta {
-  margin: 0 0 10px;
+  margin: 0;
   color: var(--f-accento);
   font: 600 19px/1.3 var(--v-font);
   letter-spacing: -0.02em;
 }
-.nome {
+.regista {
   margin: 0;
   font: 600 clamp(44px, 6.6vw, 104px)/0.98 var(--v-font-display);
   letter-spacing: -0.048em;
   text-wrap: balance;
 }
-.regia {
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(24px, 3.4vw, 56px);
-}
-.registi { flex: none; display: flex; gap: 14px; }
-.regista, .volto {
-  position: relative;
-  overflow: hidden;
-  background: #17171a;
-}
-.regista { width: clamp(170px, 18vw, 260px); aspect-ratio: 4 / 5; border-radius: 26px; }
-.regista img, .volto img { object-fit: cover; object-position: center 22%; }
 .cast {
-  list-style: none;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 28px clamp(14px, 1.6vw, 24px);
-  margin: 12px 0 0;
-  padding: 0;
-}
-.cast:not([data-quanti='6']) { grid-template-columns: repeat(auto-fit, minmax(0, 190px)); }
-.volto { aspect-ratio: 4 / 5; border-radius: 22px; }
-.altri {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px clamp(28px, 3.4vw, 56px);
+  grid-template-columns: repeat(2, max-content);
+  gap: clamp(10px, 1.6vh, 16px) clamp(40px, 6vw, 104px);
   margin: 0;
   padding: 0;
   list-style: none;
+  font: 600 clamp(24px, 2.5vw, 38px)/1.14 var(--v-font-display);
+  letter-spacing: -0.034em;
 }
-.cast + .altri { margin-top: clamp(28px, 4.4vh, 44px); }
-.altri .attore { margin: 0; }
-/* Senza neanche un volto i nomi fanno da soli, in grande. */
-.altri[data-soli] { gap: 22px clamp(32px, 4vw, 64px); margin-top: 14px; }
-.altri[data-soli] .attore { font: 600 clamp(28px, 3.4vw, 50px)/1.05 var(--v-font-display); letter-spacing: -0.04em; }
-.attore { margin: 13px 0 0; font-size: 17px; font-weight: 600; line-height: 1.22; letter-spacing: -0.02em; text-wrap: balance; }
-.ruolo { margin: 3px 0 0; color: var(--v-tenue); font-size: 14.5px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 
 /* ─── Età, dati, premi ─── */
 .scheda { display: grid; gap: clamp(36px, 6vh, 64px); }
@@ -126,31 +65,19 @@
 .premi { max-width: 860px; }
 
 @media (max-width: 860px) {
-  .quadro, .testo { min-height: 128svh; }
-  .testo { padding: 18vh var(--v-margine); }
-  .immagine img { object-position: center; opacity: calc(var(--acceso, 1) * 0.56); }
-  .ombra {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 100 100'%3E%3ClinearGradient id='v' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-opacity='1'/%3E%3Cstop offset='.32' stop-opacity='.1'/%3E%3Cstop offset='.6' stop-opacity='.24'/%3E%3Cstop offset='1' stop-opacity='1'/%3E%3C/linearGradient%3E%3Crect width='100' height='100' fill='url(%23v)'/%3E%3Crect width='100' height='100' fill-opacity='.26'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-  }
-  .regia { flex-direction: column; align-items: flex-start; }
-  .regista { width: 44vw; }
-  .cast, .cast:not([data-quanti='6']) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; }
-  .volto { border-radius: 16px; }
-  .attore { margin-top: 9px; font-size: 14.5px; }
-  .ruolo { font-size: 12.5px; }
+  .quadro { min-height: 100svh; padding-block: 12vh; }
+  /* In piedi l'etichetta va sopra, e i nomi uno per riga. */
+  .voce { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cast { grid-template-columns: minmax(0, 1fr); gap: 7px; font-size: 27px; }
   .righe { gap: 20px 34px; }
 }
-/* Il telefono girato: largo ma basso. I volti in fila su una riga, il regista accanto al nome. */
+/* Il telefono girato: largo ma basso. I nomi su due colonne. */
 @media (max-height: 520px) and (orientation: landscape) {
-  .regia { flex-direction: row; align-items: flex-end; }
-  .regista { width: 38svh; }
-  .cast, .cast:not([data-quanti='6']) { grid-template-columns: repeat(6, minmax(0, 116px)); gap: 18px 12px; }
+  .persone { gap: 24px; }
+  .cast { grid-template-columns: repeat(2, max-content); gap: 6px 40px; font-size: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .quadro, .testo { min-height: 100svh; }
-  /* Senza dissolvenze ogni fotogramma resta nel suo quadro: fermo, finirebbe sotto al successivo. */
-  .fermo { position: absolute; inset: 0; height: auto; margin: 0; }
+  .quadro { min-height: 0; }
 }
 :global([data-leggero]) .parola { opacity: 1 !important; }
-:global([data-leggero]) .immagine { transform: none !important; }

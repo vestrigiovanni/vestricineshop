@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useMotionValueEvent } from 'motion/react';
+import { useMotionValue, useMotionValueEvent } from 'motion/react';
 import useSWR from 'swr';
 import type { DatiPagina } from '@/services/paginaFilm';
 import { idSpettacolo, linkFilm } from '@/utils/linkFilm';
@@ -17,11 +17,11 @@ import base from '../Home/Home.module.css';
 import Apertura from './Apertura';
 import Banco from './Banco';
 import Condividi from './Condividi';
-import Finale from './Finale';
 import Giorni from './Giorni';
 import Racconto from './Racconto';
+import Schermo from './Schermo';
 import { perGiorno } from './dati';
-import { ScorrimentoProvider, useCreaScorrimento, useMenoMovimento } from './scorrimento';
+import { ScorrimentoProvider, useCreaScorrimento, useGirato, useMenoMovimento, useTatto } from './scorrimento';
 import s from './PaginaFilm.module.css';
 
 const leggi = (url: string) => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
@@ -31,12 +31,12 @@ interface Posto { available?: boolean; blocked?: unknown; orderposition?: unknow
 /**
  * La pagina di un film (23 dicembre 2026, chiesta da Giovanni): il logo nella
  * sua luce, che scorrendo si fa piccolo e lascia salire i giorni coi posti
- * liberi; il racconto sul nero, coi fotogrammi che vanno e vengono; e in fondo
- * il trailer, che andava già, a tutto schermo. Ci portano tutti i Prenota del
+ * liberi; il racconto, in tre quadri; e dietro a tutto il trailer, che in fondo
+ * resta da solo a tutto schermo. Ci portano tutti i Prenota del
  * sito, e si prenota da qui.
  *
  * Tutto quello che si muove segue lo scorrimento o il dito, non un orologio, e
- * si muove solo con `transform` e `opacity` (il trailer con `clip-path`).
+ * si muove solo con `transform` e `opacity`.
  */
 export default function PaginaFilm({ dati, sceltoId, avviso, dalLink }: {
   dati: DatiPagina;
@@ -47,7 +47,7 @@ export default function PaginaFilm({ dati, sceltoId, avviso, dalLink }: {
   dalLink: boolean;
 }) {
   const now = useMemo(() => new Date(dati.adesso), [dati.adesso]);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null), campo = useRef<HTMLDivElement>(null), finale = useRef<HTMLElement>(null);
   const spento = useMenoMovimento();
   // Tornando indietro col browser la pagina rinasce com'era arrivata dal server,
   // ma l'indirizzo dice già quale proiezione si era scelta. Con un avviso no: lì
@@ -60,6 +60,7 @@ export default function PaginaFilm({ dati, sceltoId, avviso, dalLink }: {
   const [nota, setNota] = useState(avviso);
   const scorrimento = useCreaScorrimento(prenota);
   const { y: corsa, sonda } = scorrimento;
+  const tatto = useTatto(campo, spento);
   useLeggero(root);
 
   // I posti dal vivo: gli esauriti di tutti ogni mezzo minuto, e per la proiezione
@@ -93,6 +94,25 @@ export default function PaginaFilm({ dati, sceltoId, avviso, dalLink }: {
   const [su, setSu] = useState(dalLink || !!avviso || !dati.film.subevents.length);
   useMotionValueEvent(corsa, 'change', y => { if (!su && y > innerHeight * 0.16) setSu(true); });
 
+  // La pagina si apre quando il film va già: prima c'è solo il logo che si accende,
+  // e non si scorre. Un tocco salta l'attesa; chi torna indietro a metà pagina non aspetta.
+  const carico = useMotionValue(0);
+  const [aperta, setAperta] = useState(false);
+  const apri = useCallback(() => setAperta(true), []);
+  useEffect(() => {
+    if (aperta) return;
+    if (window.scrollY > 10) { const t = setTimeout(apri, 0); return () => clearTimeout(t); }
+    const stili = [document.documentElement.style, document.body.style];
+    const prima = stili.map(x => x.overflow);
+    stili.forEach(x => { x.overflow = 'hidden'; });
+    return () => stili.forEach((x, i) => { x.overflow = prima[i]; });
+  }, [aperta, apri]);
+
+  // Telefono girato e trailer in fondo: solo il film, senza niente sopra.
+  const girato = useGirato(!!dati.trailer && !prenota);
+  const [pieno, setPieno] = useState(false);
+  const cinema = girato && pieno;
+
   // Il nero sta anche fuori dalla pagina: dietro la barra del telefono e quando si tira oltre i bordi.
   useEffect(() => {
     const html = document.documentElement;
@@ -106,23 +126,24 @@ export default function PaginaFilm({ dati, sceltoId, avviso, dalLink }: {
   return (
     <ScorrimentoProvider value={scorrimento}>
       <div className="cabina pubblico" style={{ ...varDi(dati.luce.stanza), background: '#000' }}>
-        <div ref={root} className={`${base.home} ${s.pagina}`}>
+        <div ref={root} className={`${base.home} ${s.pagina}`} data-cinema={cinema ? '' : undefined} data-chiusa={aperta ? undefined : ''}>
           <div ref={sonda} className={s.sonda} aria-hidden />
           {/* Con `key` gli atti rinascono quando si scopre che l'utente vuole meno movimento:
               altrimenti Motion lascia addosso l'opacità del primo fotogramma, e restano al buio. */}
           <Fragment key={spento ? 'fermo' : 'mosso'}>
-            <Apertura titolo={film.title} luce={dati.luce} spento={spento}>
+            <Schermo dati={dati} tatto={tatto} finale={finale} spento={spento} carico={carico} onPronto={apri} onPieno={setPieno} />
+            <Apertura titolo={film.title} luce={dati.luce} tatto={tatto} campo={campo} carico={carico} aperta={aperta} onSalta={apri} spento={spento}>
               <Giorni film={film} giorni={giorni} sceltoId={id} onScegli={scegli} spento={spento} />
             </Apertura>
-            <Racconto dati={dati} spento={spento} root={root} />
-            <Finale dati={dati} spento={spento} />
+            <Racconto dati={dati} spento={spento} />
+            {(dati.trailer || dati.fondali.length > 0) && <section ref={finale} className={s.finale} aria-label={dati.trailer ? `Il trailer di ${film.title}` : film.title} />}
           </Fragment>
           <div className={s.velo} aria-hidden />
           <Link href="/" className={s.marchio} aria-label="Vestri Cinema, i film in sala" prefetch={false}>
             <Image src="/assets/vestri-cinema.png" alt="" width={437} height={373} loading="eager" />
           </Link>
           <Condividi className={s.condividi} percorso={linkFilm(film)} titolo={film.title} etichetta="Condividi il film" conTesto />
-          <Banco film={film} scelto={scelto} now={now} su={su} avviso={nota} spento={spento} onPrenota={() => setPrenota(true)} />
+          <Banco film={film} scelto={scelto} now={now} su={su && !cinema && aperta} avviso={nota} spento={spento} onPrenota={() => setPrenota(true)} />
         </div>
         <BookingDrawer
           isOpen={prenota}

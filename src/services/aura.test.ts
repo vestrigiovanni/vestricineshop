@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { accendi, auraDi, forzaAura, misuraLogo } from './aura';
-import { logoGiusto, scegliLogo } from './logoFilm';
+import { accendi, auraDi, forzaAura, misuraLogo, quantoColore } from './aura';
+import { candidatiAColori, logoGiusto, piuColorato, scegliLogo } from './logoFilm';
 
 const logo = (r: number, g: number, b: number, w = 40, h = 12) => {
   const d = new Uint8ClampedArray(w * h * 4);
@@ -37,6 +37,34 @@ describe('l’aura', () => {
   });
   it('dietro un logo bianco è più piano', () => {
     expect(forzaAura(misuraLogo(logo(255, 255, 255)))).toBeLessThan(forzaAura(misuraLogo(logo(226, 62, 150))));
+  });
+});
+
+describe('i loghi a colori', () => {
+  /** Lettere bianche con l'ultimo quarto rosso. */
+  const misto = () => { const d = logo(250, 250, 250); for (let i = 0; i < 480; i++) if (i % 40 >= 30) d.set([230, 40, 30, 255], i * 4); return d; };
+  it('misura quanta parte è colorata', () => {
+    expect(quantoColore(logo(250, 250, 250))).toBe(0);
+    expect(quantoColore(logo(255, 244, 214))).toBe(0);
+    expect(quantoColore(misto())).toBeCloseTo(0.25);
+    expect(quantoColore(new Uint8ClampedArray(16))).toBe(0);
+  });
+  it('un logo bianco con un pezzo rosso ha l’alone tutto rosso, uno bianco resta bianco', () => {
+    const colore = (d: Uint8ClampedArray) => { const m = misuraLogo(d), a = auraDi(d, 40, 12, forzaAura(m), m.tinta), i = ((a.h >> 1) * a.w + (a.w >> 1) - 12) * 4; return [...a.rgba.slice(i, i + 3)]; };
+    const [r, g, b] = colore(misto());
+    expect(r).toBeGreaterThan(g + 60); expect(r).toBeGreaterThan(b + 60);
+    const bianco = colore(logo(250, 250, 250));
+    expect(Math.max(...bianco) - Math.min(...bianco)).toBeLessThan(4);
+  });
+  it('cerca in italiano e in lingua originale; in inglese solo se il titolo è lo stesso', () => {
+    const loghi = [{ iso_639_1: 'en', file_path: '/en' }, { iso_639_1: 'fr', file_path: '/fr' }, { iso_639_1: 'it', file_path: '/it' }, { iso_639_1: null, file_path: '/x' }];
+    expect(candidatiAColori(loghi, 'fr', { inglese: 'Hate', originale: 'La Haine', italiano: "L'odio" })).toEqual(['/fr', '/it']);
+    expect(candidatiAColori(loghi, 'fr', { inglese: 'La Gradiva', originale: 'La Gradiva', italiano: 'La Gradiva' })).toEqual(['/en', '/fr', '/it']);
+  });
+  it('prende il primo colorato davvero, poi quello con un dettaglio, se no resta quello', () => {
+    expect(piuColorato('/ora', [{ path: '/a', colore: 0.13 }, { path: '/b', colore: 0.6 }, { path: '/c', colore: 1 }])).toBe('/b');
+    expect(piuColorato('/ora', [{ path: '/a', colore: 0 }, { path: '/b', colore: 0.18 }])).toBe('/b');
+    expect(piuColorato('/ora', [{ path: '/a', colore: 0.02 }])).toBe('/ora');
   });
 });
 

@@ -61,12 +61,17 @@
   width: 100%;
   height: 100%;
 }
+.acceso { display: block; width: 100%; height: 100%; }
+.spento { position: absolute; inset: 0; opacity: 0.15; filter: grayscale(1); transition: opacity 0.6s ease-in-out; }
+.spento[data-via] { opacity: 0; }
 .logo {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   user-select: none;
+  /* Mentre il logo arriva non si deve vedere il titolo scritto al suo posto. */
+  color: transparent;
 }
 .scritto {
   display: block;
@@ -80,6 +85,7 @@
 
 .campo {
   position: relative;
+  -webkit-tap-highlight-color: transparent;
   height: 100vh;
   height: 100svh;
 }
@@ -90,12 +96,14 @@
   z-index: 1;
   margin-top: -9vh;
   margin-top: -9svh;
+  transition: opacity 1.2s ease-in-out;
 }
+.sotto[data-chiusa] { opacity: 0; }
 
 /* ─── L'ingresso, una volta: prima si accende la luce, poi il logo ─── */
 @media (prefers-reduced-motion: no-preference) {
   .aura { animation: accende 1900ms var(--m-posa) both, respira 7s ease-in-out 2.2s infinite alternate; }
-  .titolo > * { animation: arriva 1300ms var(--m-posa) 180ms both; }
+  .titolo { animation: arriva 1300ms var(--m-posa) 180ms both; }
 }
 @keyframes accende {
   from { opacity: 0; transform: scale(0.72); }
@@ -104,7 +112,7 @@
   to { opacity: 0.74; transform: scale(1.045); }
 }
 @keyframes arriva {
-  from { opacity: 0; transform: scale(0.94); }
+  from { opacity: 0; scale: 0.94; }
 }
 
 @media (max-width: 860px) {

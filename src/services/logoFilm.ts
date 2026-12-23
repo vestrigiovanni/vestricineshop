@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
 import { NEUTRA, stanzaDa, tintaDa, type Stanza, type Tinta } from '@/components/Home/tinta';
-import { accendi, auraDi, forzaAura, misuraLogo, rigaDiLuce, type Misura } from './aura';
+import { accendi, auraDi, forzaAura, misuraLogo, quantoColore, rigaDiLuce, type Misura } from './aura';
 import { TMDB_API_KEY, TMDB_BASE_URL } from './tmdb';
 
 /**
@@ -61,8 +61,8 @@ export interface LuceFilm {
   sfondo: string;
 }
 
-async function luceAura(data: ArrayLike<number>, w: number, h: number, forza: number): Promise<LuceAura> {
-  const a = auraDi(data, w, h, forza);
+async function luceAura(data: ArrayLike<number>, w: number, h: number, forza: number, tinta?: Tinta): Promise<LuceAura> {
+  const a = auraDi(data, w, h, forza, tinta);
   return { src: `data:image/webp;base64,${(await webpDa(a.rgba, a.w, a.h, 86)).toString('base64')}`, fuoriX: a.fuoriX, fuoriY: a.fuoriY };
 }
 
@@ -77,8 +77,8 @@ const conCacheLogo = unstable_cache(async (path: string): Promise<{ forma: numbe
   const { data, w, h } = await pixel(await scarica('w500', path), 220);
   const misura = misuraLogo(data);
   accendi(data, misura);
-  return { forma: Math.round((w / h) * 1000) / 1000, aura: await luceAura(data, w, h, forzaAura(misura)), misura };
-}, ['film-logo-v1'], { revalidate: MESE });
+  return { forma: Math.round((w / h) * 1000) / 1000, aura: await luceAura(data, w, h, forzaAura(misura), misura.tinta), misura };
+}, ['film-logo-v2'], { revalidate: MESE });
 
 const conCacheFondale = unstable_cache(misuraFondale, ['film-fondale-v1'], { revalidate: MESE });
 const conCacheRiga = unstable_cache(async (h: number, c: number) => luceAura(rigaDiLuce({ h, c }), 200, 40, 0.7), ['film-riga-v2'], { revalidate: MESE });
@@ -135,18 +135,57 @@ export function logoGiusto(attuale: string, loghi: LogoTmdb[], originale?: strin
   return scegliLogo(loghi.filter(l => l.iso_639_1 === 'it' || l.iso_639_1 === originale), originale) || attuale;
 }
 
+/** Un logo è a colori se lo è almeno questa parte (l'occhio rosso dei "Figli degli uomini" basta). */
+const A_COLORI = 0.05;
+/** Da qui in su il colore è il logo, non un dettaglio: a parità di tutto si preferisce. */
+const PIENO = 0.3;
+
+const piatto = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/**
+ * I loghi fra cui cercarne uno a colori, i più votati per primi: in italiano,
+ * nella lingua originale, e in inglese solo se in inglese il film si chiama
+ * uguale ("La Gradiva"): lì la lingua segnata su TMDB non cambia la scritta.
+ */
+export function candidatiAColori(loghi: LogoTmdb[], originale: string, titoli: { inglese: string; originale: string; italiano: string }): string[] {
+  const inglese = piatto(titoli.inglese);
+  const stessoTitolo = inglese !== '' && (inglese === piatto(titoli.originale) || inglese === piatto(titoli.italiano));
+  const lingue = ['it', originale, stessoTitolo ? 'en' : ''].filter(Boolean);
+  return loghi.filter(l => l.iso_639_1 && lingue.includes(l.iso_639_1)).map(l => l.file_path).slice(0, 24);
+}
+
+/** Il primo logo colorato per davvero; se no quello che ha più colore; se no quello di adesso. */
+export function piuColorato(attuale: string, colori: { path: string; colore: number }[]): string {
+  return (colori.find(c => c.colore >= PIENO) ?? colori.filter(c => c.colore >= A_COLORI).sort((a, b) => b.colore - a.colore)[0])?.path ?? attuale;
+}
+
+/** Quanta parte di un logo è colorata: si misura in piccolo, una volta al mese. */
+const coloreDi = unstable_cache(async (path: string) => quantoColore((await pixel(await scarica('w185', path), 120)).data), ['film-logo-colore-v1'], { revalidate: MESE });
+
 /** I loghi che TMDB ha di un film, in cache per un giorno: può averne aggiunti dopo. Non si scrive niente. */
-const chiediLoghi = unstable_cache(async (tmdbId: string): Promise<{ loghi: LogoTmdb[]; originale: string }> => {
+const chiediLoghi = unstable_cache(async (tmdbId: string): Promise<{ loghi: LogoTmdb[]; originale: string; titolo: string; titoloOriginale: string }> => {
   const res = await fetch(`${TMDB_BASE_URL}/movie/${tmdbId}?append_to_response=images&api_key=${TMDB_API_KEY}`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
   if (!res.ok) throw new Error(`TMDB movie ${tmdbId}: ${res.status}`);
   const d = await res.json();
   return {
     loghi: ((d.images?.logos ?? []) as LogoTmdb[]).map(l => ({ file_path: l.file_path, iso_639_1: l.iso_639_1 })),
     originale: d.original_language ?? '',
+    titolo: d.title ?? '',
+    titoloOriginale: d.original_title ?? '',
   };
-}, ['film-loghi-tmdb-v1'], { revalidate: 60 * 60 * 24 });
+}, ['film-loghi-tmdb-v2'], { revalidate: 60 * 60 * 24 });
 
-export async function trovaLogo(tmdbId: number, attuale: string): Promise<string> {
+/**
+ * Il logo della pagina: quello giusto per lingua, e a colori se ce n'è uno
+ * (Giovanni, 23 dicembre 2026), perché è il logo a tingere l'alone. Se quello
+ * scelto nel gestionale è già a colori resta lui.
+ */
+export async function trovaLogo(tmdbId: number, attuale: string, italiano: string): Promise<string> {
   const t = await piano('ricerca', chiediLoghi(String(tmdbId)));
-  return t ? logoGiusto(attuale, t.loghi, t.originale) : attuale;
+  if (!t) return attuale;
+  const giusto = logoGiusto(attuale, t.loghi, t.originale);
+  const misura = async (path: string) => ({ path, colore: (FILE_LOGO.test(path.slice(1)) && await piano('colore', coloreDi(path))) || 0 });
+  if (giusto && (await misura(giusto)).colore >= A_COLORI) return giusto;
+  const candidati = candidatiAColori(t.loghi, t.originale, { inglese: t.titolo, originale: t.titoloOriginale, italiano });
+  return piuColorato(giusto, await Promise.all(candidati.filter(p => p !== giusto).map(misura)));
 }

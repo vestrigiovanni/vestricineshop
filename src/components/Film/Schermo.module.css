@@ -1,0 +1,131 @@
+/* Il trailer fermo dietro alla pagina. Tutto il resto ci scorre sopra. */
+.schermo {
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  /* `vh` e non `svh`: sul telefono copre anche dove stanno le barre quando si ritirano. */
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+}
+/* Sale piano, e intanto si posa: come quando in sala si apre il sipario. */
+.film {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.07);
+  transition: opacity 1.5s ease-in-out, transform 0s 1.5s;
+}
+.film[data-su] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 3.2s cubic-bezier(0.4, 0, 0.3, 1), transform 8s cubic-bezier(0.16, 0.6, 0.3, 1);
+}
+/* Il video copre lo schermo come una foto. */
+.video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 177.78vh);
+  height: max(100vh, 56.25vw);
+  translate: -50% -50%;
+}
+.video iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+
+/* Sul telefono in piedi, in fondo, intorno al video intero c'è la luce del film. */
+.intorno { display: none; position: absolute; inset: 0; background-size: 100% 100%; }
+
+/* Il buio torna verso i bordi, e un filo anche al centro perché il logo si legga
+ * su qualunque scena. Un'immagine sola e non un `radial-gradient`: col
+ * processore Firefox le sfumature CSS le ricalcola a ogni passo. */
+.velo {
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 100 100'%3E%3CradialGradient id='r' cx='.5' cy='.47' r='.56'%3E%3Cstop offset='0' stop-opacity='.42'/%3E%3Cstop offset='.4' stop-opacity='.38'/%3E%3Cstop offset='.72' stop-opacity='.68'/%3E%3Cstop offset='1' stop-opacity='.97'/%3E%3C/radialGradient%3E%3Crect width='100' height='100' fill='url(%23r)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.buio { position: absolute; inset: 0; background: #000; }
+
+/* Si tocca il film e si affaccia la barra. */
+.tocca { position: absolute; inset: 0; -webkit-tap-highlight-color: transparent; }
+.barra {
+  position: absolute;
+  left: 50%;
+  bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(760px, 100vw - 2 * var(--v-margine));
+  padding: 0 20px 0 6px;
+  border-radius: 999px;
+  background: rgba(20, 20, 22, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(245, 245, 247, 0.14);
+  color: var(--v-ink);
+  font: 500 15px/1 var(--v-font);
+  letter-spacing: -0.014em;
+  opacity: 0;
+  transform: translate3d(-50%, 12px, 0);
+  pointer-events: none;
+  transition: opacity var(--m-breve) var(--m-esce), transform var(--m-breve) var(--m-esce);
+}
+.barra[data-su] { opacity: 1; transform: translate3d(-50%, 0, 0); pointer-events: auto; }
+.barra button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; }
+.barra span { flex: none; font-variant-numeric: tabular-nums; color: var(--v-tenue); font-size: 14px; }
+.barra input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+.barra input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--f-accento) var(--fatto, 0%), rgba(245, 245, 247, 0.24) 0); }
+.barra input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--f-accento) var(--fatto, 0%), rgba(245, 245, 247, 0.24) 0); }
+.barra input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--f-accento); }
+.barra input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--f-accento); }
+
+.audio {
+  position: absolute;
+  right: var(--v-margine);
+  bottom: calc(38px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 17px 0 14px;
+  border-radius: 999px;
+  background: rgba(20, 20, 22, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(245, 245, 247, 0.14);
+  color: var(--v-ink);
+  font: 500 15px/1 var(--v-font);
+  letter-spacing: -0.014em;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  pointer-events: none;
+  transition: opacity var(--m-breve) var(--m-esce), transform var(--m-breve) var(--m-esce);
+}
+.audio[data-su] { opacity: 1; transform: none; pointer-events: auto; }
+.audio[data-su]:active { transform: scale(0.96); }
+
+/* Dove il banco e l'audio non stanno in fila, l'audio va sopra. */
+@media (max-width: 1100px) {
+  .barra { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
+  .audio { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
+}
+/* In piedi il trailer finisce intero, largo quanto lo schermo (Schermo.tsx), con l'audio appena sotto. */
+@media (max-width: 860px) and (orientation: portrait) {
+  .intorno { display: block; }
+  .audio { left: 0; right: 0; width: max-content; margin-inline: auto; bottom: auto; top: calc(44vh + 28.125vw + 20px); top: calc(44svh + 28.125vw + 20px); }
+  .barra { bottom: auto; top: calc(44vh + 28.125vw + 78px); top: calc(44svh + 28.125vw + 78px); gap: 8px; padding-right: 16px; }
+  .barra button { font-size: 14px; }
+}
+/* Il telefono girato: il banco non c'è, barra e audio stanno in fila in basso. */
+@media (max-height: 540px) and (orientation: landscape) {
+  .barra { left: max(var(--v-margine), env(safe-area-inset-left, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: auto; right: calc(max(var(--v-margine), env(safe-area-inset-right, 0px)) + 172px); transform: translate3d(0, 12px, 0); }
+  .barra[data-su] { transform: none; }
+  .audio { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); right: max(var(--v-margine), env(safe-area-inset-right, 0px)); }
+}
+
+/* Dove il computer fatica resta il fotogramma, e il video si vede solo in fondo. */
+:global([data-leggero]) .schermo:not([data-pieno]) .video { visibility: hidden; }
+:global([data-leggero]) .film { opacity: 1; transform: none; transition: none; }

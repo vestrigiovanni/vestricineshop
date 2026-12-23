@@ -4,6 +4,13 @@
 /* L'altezza dello schermo con le barre del telefono aperte, da misurare (scorrimento.ts). */
 .sonda { position: absolute; top: 0; left: 0; width: 0; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
 
+/* Il vuoto in fondo: qui la pagina è finita e resta il trailer (Schermo.tsx).
+ * I tocchi passano, il tasto dell'audio è sotto. */
+.finale { height: 190vh; height: 190svh; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .finale { height: 110svh; }
+}
+
 /* Un velo dietro a marchio e Condividi: il racconto ci passa sotto senza
  * scriverci sopra, e si leggono anche sul bianco di un trailer. Sta sotto al
  * logo del film (Apertura.module.css), che in cima ha già il suo nero.
@@ -38,12 +45,17 @@
   color: var(--v-ink);
   font: 500 15px/1 var(--v-font);
   letter-spacing: -0.014em;
-  transition: background-color var(--m-rapida) var(--m-esce), transform var(--m-tocco) var(--m-esce);
+  transition: background-color var(--m-rapida) var(--m-esce), transform var(--m-tocco) var(--m-esce), opacity var(--m-breve) var(--m-esce);
 }
 .condividi:active { transform: scale(0.95); }
 @media (hover: hover) and (pointer: fine) {
   .condividi:hover { background: rgba(245, 245, 247, 0.1); }
 }
+/* Il telefono girato sul trailer: restano il film e l'audio. */
+.velo, .marchio { transition: opacity var(--m-breve) var(--m-esce); }
+.condividi { opacity: 1; }
+.pagina[data-chiusa] .condividi { opacity: 0; pointer-events: none; }
+.pagina[data-cinema] :is(.velo, .marchio, .condividi) { opacity: 0; pointer-events: none; }
 @media (max-width: 860px) {
   .marchio img { height: 36px; }
   .condividi { padding: 0 12px; margin-right: -12px; }

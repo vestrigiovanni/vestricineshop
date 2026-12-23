@@ -49,6 +49,23 @@ export async function withExtraBackdrops<
   );
 }
 
+/** Quanti fotogrammi servono al mosaico della pagina del film: sette in vista, gli altri per dare il cambio. */
+const PER_IL_MOSAICO = 13;
+const perIlMosaico = unstable_cache(
+  async (tmdbId: string, principale: string) => pickExtraBackdrops(await fetchBackdrops(tmdbId), principale, PER_IL_MOSAICO),
+  ['film-mosaico-v1'],
+  { revalidate: ONE_DAY }
+);
+
+/** I fotogrammi della pagina del film: il principale, quelli scelti a mano, poi quelli di TMDB. */
+export async function fotogrammi(tmdbId: number, principale: string, scelti: string[] = []): Promise<string[]> {
+  let daTmdb: string[] = [];
+  try { daTmdb = await perIlMosaico(String(tmdbId), principale); } catch (err) {
+    console.warn('[fondali] TMDB non risponde per', tmdbId, (err as Error).message);
+  }
+  return [...new Set([principale, ...scelti, ...daTmdb].filter(Boolean))].slice(0, PER_IL_MOSAICO + 1);
+}
+
 // ─── Il motto ─────────────────────────────────────────────────────────────
 
 /**
