@@ -88,8 +88,10 @@ function Quadro({ nome, fondale, spento, root, children }: { nome: string; fonda
     <article ref={ref} className={s.quadro} data-quadro={nome}>
       {fondale && (
         <div className={s.fermo} aria-hidden>
-          <motion.div className={s.fotogramma} style={spento ? undefined : { opacity, visibility }}>
-            <motion.div className={s.immagine} style={spento ? undefined : { scale }}>
+          {/* Sfuma solo la foto (`--acceso`, letto dal foglio di stile), non lei e l'ombra insieme:
+              sul nero il risultato è lo stesso, e il browser non deve fondere un gruppo a tutto schermo. */}
+          <motion.div className={s.fotogramma} style={spento ? undefined : { visibility }}>
+            <motion.div className={s.immagine} style={spento ? undefined : { scale, '--acceso': opacity } as object}>
               <Image src={img(fondale, 'original')} alt="" fill sizes="100vw" loading="lazy" />
             </motion.div>
             <div className={s.ombra} />

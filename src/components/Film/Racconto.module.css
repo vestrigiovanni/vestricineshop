@@ -18,16 +18,20 @@
 }
 .fotogramma { position: absolute; inset: 0; }
 .immagine { position: absolute; inset: 0; }
-.immagine img { object-fit: cover; object-position: center 30%; opacity: 0.82; }
+.immagine img { object-fit: cover; object-position: center 30%; opacity: calc(var(--acceso, 1) * 0.82); }
 /* Il cast occupa tutta la larghezza: il fotogramma sta più indietro, o i personaggi non si leggono. */
-.quadro[data-quadro='cast'] .immagine img { opacity: 0.5; }
-/* Il nero torna verso i bordi: l'immagine non ha una fine, si perde. */
+.quadro[data-quadro='cast'] .immagine img { opacity: calc(var(--acceso, 1) * 0.5); }
+/* Il nero torna verso i bordi: l'immagine non ha una fine, si perde.
+ *
+ * È un'immagine sola, non due `linear-gradient`: col processore Firefox le
+ * sfumature CSS le ricalcola a ogni passo, a tutto schermo, e il racconto andava
+ * a 5 fotogrammi al secondo (23 dicembre 2026). L'aspetto è lo stesso:
+ * dall'alto nero, trasparente fra 34% e 58%, nero in fondo; da sinistra 0.8,
+ * 0.46 a metà, 0.06. */
 .ombra {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0) 34%, rgba(0, 0, 0, 0) 58%, #000 100%),
-    linear-gradient(to right, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.46) 48%, rgba(0, 0, 0, 0.06) 100%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 100 100'%3E%3ClinearGradient id='v' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-opacity='1'/%3E%3Cstop offset='.34' stop-opacity='0'/%3E%3Cstop offset='.58' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='1'/%3E%3C/linearGradient%3E%3ClinearGradient id='o' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-opacity='.8'/%3E%3Cstop offset='.48' stop-opacity='.46'/%3E%3Cstop offset='1' stop-opacity='.06'/%3E%3C/linearGradient%3E%3Crect width='100' height='100' fill='url(%23v)'/%3E%3Crect width='100' height='100' fill='url(%23o)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
 
 .testo {
@@ -124,11 +128,9 @@
 @media (max-width: 860px) {
   .quadro, .testo { min-height: 128svh; }
   .testo { padding: 18vh var(--v-margine); }
-  .immagine img { object-position: center; opacity: 0.56; }
+  .immagine img { object-position: center; opacity: calc(var(--acceso, 1) * 0.56); }
   .ombra {
-    background:
-      linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.1) 32%, rgba(0, 0, 0, 0.24) 60%, #000 100%),
-      linear-gradient(rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.26));
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 100 100'%3E%3ClinearGradient id='v' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-opacity='1'/%3E%3Cstop offset='.32' stop-opacity='.1'/%3E%3Cstop offset='.6' stop-opacity='.24'/%3E%3Cstop offset='1' stop-opacity='1'/%3E%3C/linearGradient%3E%3Crect width='100' height='100' fill='url(%23v)'/%3E%3Crect width='100' height='100' fill-opacity='.26'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   }
   .regia { flex-direction: column; align-items: flex-start; }
   .regista { width: 44vw; }

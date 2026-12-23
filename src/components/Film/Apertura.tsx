@@ -71,12 +71,15 @@ export default function Apertura({ titolo, luce, spento, children }: { titolo: s
   const fascia = useTransform(segue, v => stringi((v - 0.45) / 0.4));
 
   const congedo = useTransform(useTratto(atto, USCITA), [0, 1], [1, 0]);
+  // Spento del tutto, il piano si toglie: se no il respiro della luce continuerebbe
+  // a farsi ridisegnare, invisibile, per tutto il racconto.
+  const presente = useTransform(congedo, v => (v > 0.001 ? 'visible' : 'hidden'));
 
   const { logo, aura } = luce;
   return (
     <div ref={atto} className={s.atto}>
       <div className={s.fermo}>
-        <motion.div className={s.piano} style={spento ? undefined : { opacity: congedo }}>
+        <motion.div className={s.piano} style={spento ? undefined : { opacity: congedo, visibility: presente }}>
           <motion.div className={s.fascia} style={spento ? undefined : { opacity: fascia }} />
           <span ref={cima} className={s.cima} aria-hidden />
           <motion.div ref={gruppo} className={s.gruppo} data-scritto={logo ? undefined : ''} style={{ '--forma': logo?.forma, ...(spento ? {} : { scale: scala, y: su }) } as object}>

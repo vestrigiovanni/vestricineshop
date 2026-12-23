@@ -7,6 +7,10 @@ import { prefersMotion } from './shared';
 const LENTO = 30;
 /** Quanti fotogrammi di scorrimento per ogni giudizio: un secondo e mezzo, sui computer lenti. */
 const CAMPIONI = 24;
+/** Quando i fotogrammi sono lunghissimi 24 sono troppi: dopo tanto tempo (millisecondi) si giudica con quelli che ci sono. */
+const TEMPO = 700;
+/** Meno di così non basta: un paio di intoppi non fanno un computer lento. */
+const POCHI = 6;
 const CHIAVE = 'vestri-leggero';
 
 /**
@@ -20,6 +24,10 @@ const CHIAVE = 'vestri-leggero';
  * sfocatura della barra, le sfumature della luce d'ambiente e di "Oggi", le
  * entrate a tempo, l'apertura e il trailer che seguono lo scorrimento.
  * Vale per la sessione: alla visita dopo si riprova da capo.
+ *
+ * Dal 23 dicembre 2026 il giudizio arriva anche a tempo: nella pagina del film
+ * un fotogramma durava 200 ms, e ad aspettarne 24 passavano cinque secondi di
+ * scatti prima di alleggerire.
  */
 export function useLeggero(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -30,16 +38,16 @@ export function useLeggero(root: RefObject<HTMLElement | null>) {
     } catch {}
 
     const passi: number[] = [];
-    let pronto = false, raf = 0, prima = 0, ultimo = 0;
+    let pronto = false, raf = 0, prima = 0, ultimo = 0, durata = 0;
     const passo = (ora: number) => {
       raf = 0;
       // Fermo: si smette di contare, il passo di una pagina ferma non dice niente.
       if (performance.now() - ultimo > 150) { prima = 0; return; }
-      if (prima) passi.push(ora - prima);
+      if (prima) { passi.push(ora - prima); durata += ora - prima; }
       prima = ora;
-      if (passi.length >= CAMPIONI) {
+      if (passi.length >= CAMPIONI || (passi.length >= POCHI && durata >= TEMPO)) {
         const mediana = [...passi].sort((a, b) => a - b)[passi.length >> 1];
-        passi.length = 0;
+        passi.length = 0; durata = 0;
         if (mediana > LENTO) {
           el.dataset.leggero = '';
           try { sessionStorage.setItem(CHIAVE, '1'); } catch {}
