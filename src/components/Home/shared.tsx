@@ -82,6 +82,8 @@ export function FilmLogo({ film, className = '', sizes = '(max-width: 860px) 70v
         fill
         sizes={sizes}
         loading={subito ? 'eager' : 'lazy'}
+        // I loghi della prima schermata si disegnano col testo: rimandati, a volte comparivano solo scorrendo.
+        decoding={subito ? 'sync' : 'async'}
         // Il logo arriva da TMDB, non più da Next: per leggerne i pixel serve
         // il permesso CORS, che TMDB dà a tutti (access-control-allow-origin: *).
         crossOrigin="anonymous"
