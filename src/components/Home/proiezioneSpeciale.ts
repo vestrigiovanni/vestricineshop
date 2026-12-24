@@ -74,6 +74,8 @@ export interface ProiezioneSpeciale {
   casa: { nome: string; logo: string };
   /** Il fotogramma della pagina d'apertura. */
   fondale: string;
+  /** Dove sta il soggetto del fotogramma, da 0 (sinistra) a 100: lo misura il server (services/fuoco.ts). */
+  fuoco?: number;
   citazioni: Citazione[];
   materiale?: Materiale;
 }

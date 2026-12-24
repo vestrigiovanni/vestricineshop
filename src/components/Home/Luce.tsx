@@ -16,7 +16,7 @@ import s from './Luce.module.css';
  *
  * Chi vuole colorare la stanza mette `data-luce` su un elemento:
  * - `data-luce="<id del film>"`: il film, quando l'elemento copre il centro dello schermo;
- * - `data-luce="buio"`: luci spente, prima del trailer;
+ * - `data-luce="buio"`: luci spente, per i titoli di coda;
  * - `data-luce="tutti"`: la luce di tutti i film insieme, in fondo.
  * Dentro un atto fissato, `data-luce-da` e `data-luce-a` dicono in quale tratto
  * dell'atto vale (il progresso `--sc-p` che pubblica il motore scroll-craft).

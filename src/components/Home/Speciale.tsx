@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { useTrailer } from '@/context/TrailerContext';
 import { trailerOf } from './programma';
@@ -43,7 +44,9 @@ export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; no
     <section className={s.speciale} data-atto="speciale" style={varDi(stanze[movie.id])} data-luce={movie.id} data-film-ancora={movie.id}
       aria-labelledby="speciale-titolo">
       <div className={s.apertura}>
-        <Image src={immagine(speciale.fondale, 'original')} alt="" fill preload sizes="100vw" className={s.fondale} />
+        {/* `sync`: è la prima cosa che si vede. Con la decodifica rimandata, su Chrome la pagina
+            si disegnava col testo e il fondo nero, e la foto compariva solo al primo scorrimento. */}
+        <Image src={immagine(speciale.fondale, 'original')} alt="" fill preload decoding="sync" sizes="100vw" className={s.fondale} style={{ '--fuoco': `${speciale.fuoco ?? 50}%` } as CSSProperties} />
         <div className={s.velo} />
         {/* Come la collaborazione di una maison: Vestri Cinema × la casa del film. */}
         <div className={s.collab}>

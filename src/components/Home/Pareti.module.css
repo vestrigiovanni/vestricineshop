@@ -144,13 +144,6 @@
 .capo { position: absolute; top: clamp(28px, 6vh, 64px); left: var(--v-margine); right: var(--v-margine); }
 .capo p { margin: 6px 0 0; color: #e4e0de; font-size: var(--t-sotto); }
 
-/* ─── Gli altri film ─── */
-.altri { margin: 0; padding: clamp(48px, 6vw, 88px) var(--v-margine) 0; text-align: center; }
-.altri a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--v-ink); font-size: var(--t-sotto); }
-@media (hover: hover) and (pointer: fine) {
-  .altri a:hover { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-}
-
 /* Portatili piccoli e tablet: i due tasti restano su una riga. */
 @media (min-width: 861px) and (max-width: 1340px) {
   .testo { padding: 0 calc(var(--u) * 1.4); }
@@ -161,31 +154,51 @@
   .azioni .audio { gap: 6px; padding: 0 13px 0 11px; font-size: 13.5px; }
 }
 
-/* ─── Telefono: la parete è alta. Trailer, scheda, volti; ai lati, uscendo, locandina, premi e la porta. ─── */
+/* ─── Telefono: una pagina per film, una sotto l'altra ───
+ * La foto a tutta larghezza si scioglie nel colore del film, sopra c'è il logo,
+ * sotto la scheda, i volti e i premi. Niente riquadri e niente camera: gli
+ * `!important` tengono fermo quello che lei scrive a mano sullo schermo grande
+ * (serve girando il telefono). */
 @media (max-width: 860px) {
-  .palco { --u: 2vw; --vuoto: 8px; }
-  .mezzo { left: 4vw; width: 92vw; top: calc(50% - 92vw * 1.125 - 16px - 12vh); }
-  .sx, .dx { top: 50%; width: 45vw; }
-  .fuoriSx, .fuoriDx, .senzaTelefono { display: none; }
+  .corsa { height: auto !important; }
+  .palco { --u: 2vw; --vuoto: 8px; position: static; height: auto; overflow: visible; background: none; }
+  .parete { position: relative; visibility: visible; display: flex; flex-direction: column; background: none; }
+  .sx, .dx, .fuoriSx, .fuoriDx, .senzaTelefono { display: none; }
   .soloTelefono { display: block; }
-  .volti { height: 32vw; }
-  .soloTelefono .volti { height: 38vw; }
-  .volti span { padding: 24px 8px 8px; font-size: 11.5px; }
-  .volti strong { font-size: 12.5px; letter-spacing: -0.03em; }
-  .volti strong[data-lungo] { margin: 0 -4px 0 -2px; font-size: 9.8px; letter-spacing: -0.045em; white-space: nowrap; }
-  .scheda { height: auto; grid-template-columns: minmax(0, 1fr); }
-  .marchio { height: 24vw; padding: 0 15%; font-size: 26px; }
-  .marchio .logo { height: 18vw; }
-  .testo { padding: 14px 16px 16px; }
-  .motto { font-size: 21px; }
-  .motto[data-lungo] { font-size: 18px; }
-  .testo .quando { margin-top: 8px; font-size: 17px; }
-  .testo .crediti { margin-bottom: 12px; font-size: 13.5px; }
-  .insegna { width: 80vw; }
-  .insegna .logo { height: 34vh; }
+
+  .entrata { position: static; order: -1; display: block; place-items: normal; background: none; opacity: 1 !important; transform: none !important; }
+  .insegna { display: none; }
+  .capo { position: static; padding: clamp(56px, 11vh, 88px) var(--v-margine) 28px; }
+
+  .piano { position: static; padding-bottom: 32px; background: var(--campo); transform: none !important; }
+  .mezzo { position: static; display: block; width: auto; transform: none !important; }
+  .quadro { border-radius: 0; }
+  /* Quadrata: più stretta tagliava i volti, e così orario e Prenota stanno nella stessa schermata. */
+  .centro { aspect-ratio: 1; background: none; -webkit-mask-image: linear-gradient(#000 52%, transparent); mask-image: linear-gradient(#000 52%, transparent); }
+  .video { display: none; }
+
+  .scheda { display: block; height: auto; margin-top: -30vw; padding: 0 var(--v-margine); overflow: visible; background: none; opacity: 1 !important; pointer-events: auto !important; }
+  .marchio { display: block; place-items: normal; padding: 0; background: none; font-size: 38px; }
+  .marchio .logo { height: 26vw; max-width: 78vw; }
+  .marchio .logo img { object-position: left bottom; }
+  .testo { display: block; margin-top: 18px; padding: 0; }
+  .motto, .motto[data-lungo] { font-size: 25px; line-height: 1.14; }
+  .motto span { opacity: 1; }
+  .testo .quando { margin-top: 14px; font-size: 19px; }
+  .testo .crediti { margin: 2px 0 18px; font-size: 15px; }
+
+  .volti { height: 42vw; margin-top: 28px; padding: 0 var(--v-margine); }
+  .volti li { border-radius: 10px; }
+  .volti span { padding: 28px 8px 9px; font-size: 12px; }
+  .volti strong { font-size: 13px; letter-spacing: -0.03em; }
+  .volti strong[data-lungo] { margin: 0 -4px 0 -2px; font-size: 10.5px; letter-spacing: -0.045em; white-space: nowrap; }
+  .premi { height: auto; gap: 14px; margin-top: 24px; padding: 0 var(--v-margine); background: none; }
+  .premi li { font-size: 14px; }
+  .premi img { width: 40px; height: 40px; }
+  .premi strong { font-size: 16px; }
 }
 
 /* Con meno movimento la foto non riempie lo schermo: il titolo sta sopra la parete già aperta. */
-@media (prefers-reduced-motion: reduce) {
+@media (min-width: 861px) and (prefers-reduced-motion: reduce) {
   .entrata { background: rgba(0, 0, 0, 0.88); }
 }

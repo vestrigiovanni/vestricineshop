@@ -106,7 +106,8 @@
 .riga1, .riga2 { color: #b9b9be; font-size: 14.5px; line-height: 1.42; letter-spacing: -0.012em; }
 
 @media (max-width: 860px) {
-  .palinsesto { padding-bottom: 96px; }
+  .palinsesto { padding-bottom: 44px; }
+  .titolo { margin-bottom: 20px; font-size: clamp(30px, 8.4vw, 40px); }
   .asse { display: none; }
   .giornate { display: flex; gap: 6px; padding-top: 0; }
   .riga { flex: 1 1 0; min-width: 0; display: block; }

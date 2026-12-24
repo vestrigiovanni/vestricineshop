@@ -189,13 +189,27 @@
  * in corpo 12–16 px accanto a una frase da 90 px spariva. */
 .testataScritta { font-size: clamp(20px, 1.9vw, 32px); line-height: 1; letter-spacing: 0.06em; }
 
-/* ─── Telefono: il volto in alto, il testo in basso a tutta larghezza ─── */
+/* ─── Telefono: la foto in alto, centrata sul soggetto, il testo in basso a tutta larghezza ───
+ * Alta quanto lo schermo intero, anche dietro la barra di Safari: se no lì sotto
+ * spuntava la pagina dopo. Il testo sta sopra la barra (`--barra`). La foto non
+ * riempie tutta l'altezza: così se ne vede una fetta più larga, e i volti stanno
+ * sopra il titolo e non dietro. */
 @media (max-width: 860px) {
-  .apertura .fondale { object-position: 22% 30%; }
+  .apertura { height: 100vh; background: #070708; }
+  .apertura .fondale {
+    height: min(118vw, 100%) !important;
+    object-position: var(--fuoco, 50%) 50%;
+  }
+  /* Il velo arriva a pieno dove la foto finisce: il bordo non si vede. */
+  .velo {
+    inset: 0 0 auto;
+    height: calc(min(118vw, 100%) + 1px);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 1 100'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23070708' stop-opacity='.34'/%3E%3Cstop offset='.2' stop-color='%23070708' stop-opacity='0'/%3E%3Cstop offset='.42' stop-color='%23070708' stop-opacity='.08'/%3E%3Cstop offset='.72' stop-color='%23070708' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%23070708'/%3E%3C/linearGradient%3E%3Crect width='1' height='100' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  }
   .copia {
     left: var(--v-margine);
     width: auto;
-    bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(32px + var(--barra) + env(safe-area-inset-bottom, 0px));
   }
   .titolo { font-size: clamp(44px, 13vw, 72px); }
   .logoTitolo { height: clamp(72px, 12vh, 120px); }

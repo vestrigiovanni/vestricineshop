@@ -38,3 +38,16 @@ export function leggiOrologio(y: number, centri: number[], minuti: number[], cor
   if (!corre) return { ora: scrivi(minuti[film]), film };
   return { ora: scrivi(minuti[i] + (minuti[i + 1] - minuti[i]) * u * u * (3 - 2 * u)), film };
 }
+
+/** Sul telefono: dove comincia a correre l'ora di una foto e dove si ferma, da 1 (in fondo allo schermo) a 0 (in cima). */
+const ENTRA = 1.05, POSATA = 0.6;
+
+/**
+ * Sul telefono ogni film ha la sua ora, scritta sulla foto: mentre la foto sale
+ * (`y`, la sua altezza sullo schermo) l'ora corre da quella del film prima
+ * (`da`) alla sua (`a`), e quando la foto è al suo posto sta ferma.
+ */
+export function oraDellaFoto(y: number, da: number, a: number, corre = true): string {
+  const u = corre ? Math.min(1, Math.max(0, (ENTRA - y) / (ENTRA - POSATA))) : 1;
+  return scrivi(da + (a - da) * u * u * (3 - 2 * u));
+}

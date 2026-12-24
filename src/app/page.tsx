@@ -3,6 +3,7 @@ import { unstable_noStore as noStore } from 'next/cache';
 import type { GroupedMovie } from '@/components/Home/types';
 import HomePage from '@/components/Home/HomePage';
 import { specialiAttive } from '@/services/speciali';
+import { conFuoco } from '@/services/fuoco';
 import { filmInProgramma, proiezioniInProgramma, sincronizzaInSottofondo } from '@/services/programmazione';
 import { withExtraBackdrops, withTaglines } from '@/services/filmImagery';
 import { withLoghiInSala } from '@/services/logoFilm';
@@ -66,7 +67,7 @@ export default async function Home({
   });
 
   // Le proiezioni speciali accese nel gestionale (stanza Speciale).
-  const speciali = await specialiAttive();
+  const speciali = await conFuoco(await specialiAttive());
 
   // `?giorno=2026-10-21` (solo in sviluppo): la regia di un altro giorno, per provarla.
   const regiaNow = process.env.NODE_ENV !== 'production' && typeof giorno === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(giorno)

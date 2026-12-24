@@ -80,6 +80,16 @@
 .giornate div { display: flex; gap: 14px; }
 
 @media (max-width: 860px) {
+  .schermo { height: 100vh; margin-bottom: -100vh; }
+  /* Il titolo è vicino al primo film, che si accende quando il bordo alto del fotogramma è ancora in vista: qui sfuma nel nero. */
+  .schermo::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 34%;
+    background: linear-gradient(#070708, transparent);
+  }
+  .titolo { padding: 44px var(--v-margine) 12px; font-size: clamp(30px, 8.4vw, 40px); }
   .voce { display: flex; flex-direction: column; gap: 10px; padding: 26px 0; }
   .marchio { align-items: center; text-align: center; transform-origin: 50% 100%; max-width: 100%; }
   .logo { max-width: 76vw; }

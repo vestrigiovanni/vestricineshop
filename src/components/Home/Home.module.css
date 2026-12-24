@@ -29,6 +29,9 @@
   --v-margine: clamp(20px, 5vw, 80px);
   --v-canale: clamp(16px, 2vw, 32px);
   --v-misura: 46ch;
+  /* Quanto occupa la barra di Safari su iPhone quando si vede: `100vh` è lo
+   * schermo intero, `100svh` quello che resta. Altrove è zero. */
+  --barra: calc(100vh - 100svh);
   --v-raggio: 28px;
   --v-raggio-piccolo: 14px;
   /* Un'ombra sola e corta: Firefox ridisegna le ombre di ciò che si muove a ogni

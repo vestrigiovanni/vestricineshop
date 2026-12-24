@@ -18,9 +18,8 @@ import s from './Intermezzi.module.css';
  * Gli intermezzi della proiezione speciale (25 novembre 2026): il materiale
  * del distributore messo fra gli atti, perché chi scorre la pagina non si
  * dimentichi della proiezione speciale ("per tenere alta l'attenzione",
- * Giovanni). Tre, distanti fra loro: il banner dopo Oggi, la locandina con le
- * foto di scena dopo le locandine dei prossimi giorni, il trailer verticale
- * dopo Più avanti.
+ * Giovanni). Tre, distanti fra loro: il trailer verticale prima di Oggi, il
+ * banner dopo Oggi, la locandina con le foto di scena dopo Più avanti.
  *
  * Nel materiale c'erano le date dell'anteprima nazionale (27-28-29 novembre):
  * sono state cancellate dalle immagini e dal trailer, e al loro posto il sito
@@ -46,7 +45,7 @@ function DateDelCinema({ posto, dati, classe }: { posto?: Posto; dati: SpecialeI
   );
 }
 
-/** Intermezzo 1, dopo Oggi: il banner a tutta larghezza, che si tocca per prenotare. */
+/** Dopo Oggi: il banner a tutta larghezza, che si tocca per prenotare. */
 export function IntermezzoBanner({ dati, now }: Props) {
   const { stanze } = useStanze();
   // Con un banner solo, quello vale per lo schermo grande e per il telefono.
@@ -79,7 +78,7 @@ export function IntermezzoBanner({ dati, now }: Props) {
   );
 }
 
-/** Intermezzo 2, dopo i prossimi giorni: la locandina e le foto di scena. */
+/** Dopo Più avanti: la locandina e le foto di scena. */
 export function IntermezzoQuinte({ dati, now }: Props) {
   const { stanze } = useStanze();
   const l = dati.speciale.materiale?.locandina;
@@ -127,7 +126,7 @@ export function IntermezzoQuinte({ dati, now }: Props) {
 }
 
 /**
- * Intermezzo 3, dopo Più avanti: il trailer verticale, muto e a ciclo, in un
+ * Prima di Oggi: il trailer verticale, muto e a ciclo, in un
  * telefono. Parte solo quando è in vista e si ferma appena esce: un video che
  * gira fuori schermo, col processore, ruba fotogrammi a tutta la pagina.
  * Con il movimento ridotto resta fermo sul suo fotogramma, coi comandi.

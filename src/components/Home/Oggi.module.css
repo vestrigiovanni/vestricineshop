@@ -84,39 +84,41 @@
   background: #111;
 }
 .cornice img { object-fit: cover; }
+.oraFoto { display: none; }
 .premi { margin-top: 32px; }
 .titolo { margin: 36px 0 14px; font-size: 40px; }
 .logo { height: clamp(56px, 9vh, 80px); max-width: min(340px, 100%); }
 .spettacolo .quando { margin-bottom: 4px; text-wrap: wrap; }
 
-/* ─── Telefono: l'orologio si ferma in cima, Prenota sta sotto ogni film ───
- * Il margine sotto accorcia il tratto in cui l'orologio resta fermo: esce con
- * l'ultima immagine, invece di coprirne premi e titolo fino alla fine
- * dell'atto. La colonna si riprende lo stesso spazio, quindi nulla si sposta. */
+/* ─── Telefono: ogni film ha la sua ora, sulla sua foto ───
+ * La foto è a tutta larghezza e in basso si scioglie nella stanza; l'ora ci sta
+ * sopra a metà. Niente di fisso in cima e nessun riquadro. */
 @media (max-width: 860px) {
   .oggi { display: block; }
-  .lato {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    margin: 0 calc(var(--v-margine) * -1) var(--coda, 0px);
-    padding: calc(14px + env(safe-area-inset-top, 0px)) var(--v-margine) 12px;
-    background: var(--f-fondo);
-  }
-  .fermo {
-    position: static;
-    height: auto;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .orologio { order: -1; margin: 0; font-size: 60px; }
-  .scaletta, .fermo .azione { display: none; }
+  .fermo { position: static; display: block; height: auto; padding: clamp(40px, 9vh, 72px) 0 24px; }
+  .nome { font-size: var(--t-atto); line-height: 1.04; letter-spacing: var(--v-stretto); }
+  .orologio, .scaletta, .fermo .azione { display: none; }
   .spettacolo .azione { display: flex; margin-top: 18px; }
-  .colonna { margin-top: calc(var(--coda, 0px) * -1); padding: 20px 0 14vh; }
-  .spettacolo + .spettacolo { margin-top: 12vh; }
-  .cornice { border-radius: 18px; }
-  .premi { margin-top: 22px; }
+  .colonna { padding: 0 0 48px; }
+  .spettacolo + .spettacolo { margin-top: 64px; }
+  .cornice {
+    margin: 0 calc(var(--v-margine) * -1);
+    aspect-ratio: 4 / 3;
+    border-radius: 0;
+    background: none;
+    -webkit-mask-image: linear-gradient(#000 48%, transparent);
+    mask-image: linear-gradient(#000 48%, transparent);
+  }
+  .oraFoto {
+    display: block;
+    position: relative;
+    margin: -0.72em 0 0 -0.05em;
+    font: var(--v-peso-titolo) clamp(84px, 27vw, 190px)/0.92 var(--v-font-display);
+    letter-spacing: -0.06em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .premi { margin-top: 20px; }
   .titolo { margin: 24px 0 10px; }
   .logo { height: clamp(44px, 7svh, 60px); }
 }

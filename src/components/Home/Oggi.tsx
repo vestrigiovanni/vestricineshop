@@ -7,7 +7,7 @@ import { linkFilm } from '@/utils/linkFilm';
 import { nextShow, type Slot } from './programma';
 import { Cartellino, Palmares, Posti, Quando } from './Dati';
 import { useStanze, varDi } from './Luce';
-import { leggiOrologio, minutiDi } from './orologio';
+import { leggiOrologio, minutiDi, oraDellaFoto } from './orologio';
 import { Film, FilmLogo, Prenota, Show, Vicina, giornoDi, img, ora, prefersMotion } from './shared';
 import base from './Home.module.css';
 import s from './Oggi.module.css';
@@ -18,6 +18,11 @@ import s from './Oggi.module.css';
  * il Prenota del film in vista; a destra i film scorrono uno dopo l'altro,
  * ognuno con l'immagine e i suoi premi in grande. Fra un film e il successivo
  * l'orologio corre con lo scorrimento, e si ferma sull'ora di ogni spettacolo.
+ *
+ * Sul telefono di fianco non c'è posto, e l'orologio fermo in cima era una
+ * piastrella col suo riquadro ("dovrebbe essere una cosa più elegante",
+ * Giovanni, 24 dicembre 2026): lì ogni film ha la sua ora, grande, sulla sua
+ * foto, e corre mentre la foto sale.
  *
  * Le immagini le muove il browser: qui non si fissa e non si dissolve niente.
  * A ogni passo cambia solo il testo dell'ora; React si ridisegna soltanto
@@ -39,16 +44,20 @@ export default function Oggi({ slots, now }: { slots: Slot<Film>[]; now: Date })
     const el = atto.current, o = orologio.current;
     if (!el || !o) return;
     const minuti = minutiDi(orari.split(' ')), corre = prefersMotion();
+    const telefono = window.matchMedia('(max-width: 860px)');
+    const foto = [...el.querySelectorAll<HTMLElement>('[data-ora-foto]')];
     let centri: number[] = [], raf = 0, scritto = '';
     // Le misure si prendono all'ingresso e quando la pagina cambia altezza, non a ogni passo.
-    const misura = () => {
-      centri = centriDi(el);
-      // Quanto c'è sotto l'ultima immagine: sul telefono l'orologio se ne va con lei (Oggi.module.css).
-      const ultima = [...el.querySelectorAll('[data-cornice]')].at(-1);
-      if (ultima) el.style.setProperty('--coda', `${Math.round(el.getBoundingClientRect().bottom - ultima.getBoundingClientRect().bottom)}px`);
-    };
+    const misura = () => { centri = centriDi(el); };
     const leggi = () => {
       raf = 0;
+      if (telefono.matches) {
+        foto.forEach((f, i) => {
+          const t = oraDellaFoto((centri[i] - scrollY) / innerHeight, minuti[Math.max(i - 1, 0)], minuti[i], corre);
+          if (f.textContent !== t) f.textContent = t;
+        });
+        return;
+      }
       const { ora: testo, film } = leggiOrologio(scrollY + innerHeight / 2, centri, minuti, corre);
       if (testo !== scritto) o.textContent = scritto = testo;
       setAcceso(film);
@@ -106,6 +115,7 @@ export default function Oggi({ slots, now }: { slots: Slot<Film>[]; now: Date })
             <div className={s.cornice} data-cornice>
               <Vicina><Image src={img(movie.backdrop_path || movie.poster_path, 'w1280')} alt="" fill sizes="(max-width: 860px) 100vw, 60vw" /></Vicina>
             </div>
+            <p className={s.oraFoto} data-ora-foto aria-hidden>{ora(show)}</p>
             <Palmares film={movie} className={s.premi} />
             <h3 className={s.titolo}><FilmLogo film={movie} className={s.logo} verso="centro" sizes="(max-width: 860px) 70vw, 380px" /></h3>
             <Quando show={show} now={now} className={s.quando} />

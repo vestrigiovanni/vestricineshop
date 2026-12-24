@@ -33,7 +33,7 @@ export default function Apertura({ film, show, now }: { film: Film; show: Show; 
         <div className={s.lontano}>
           {film.backdrop_path && (
             <div className={s.sorge}>
-              <Image src={img(film.backdrop_path, 'original')} alt="" fill preload sizes="100vw" className={s.fondale} />
+              <Image src={img(film.backdrop_path, 'original')} alt="" fill preload decoding="sync" sizes="100vw" className={s.fondale} />
             </div>
           )}
         </div>

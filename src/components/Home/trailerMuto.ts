@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { prefersMotion } from './shared';
 
 /**
- * Il trailer muto che va in sottofondo: lo usano la home e la pagina del film.
+ * Il trailer muto che va in sottofondo: lo usa la pagina del film (fino al 24
+ * dicembre 2026 anche la home, che ora non ha più il trailer a tutto schermo).
  * Parte da solo appena la pagina ha finito di caricarsi, lontano da dove si
  * guarda, così chi ci arriva lo trova già avviato ("il trailer va fatto partire
  * appena l'utente si collega sul sito", 26 ottobre 2026).

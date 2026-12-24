@@ -140,7 +140,8 @@
 
 /* ─── Telefono: la foto resta in alto, la lista le scorre sotto ─── */
 @media (max-width: 860px) {
-  .capo { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .testa { padding: 48px var(--v-margine) 20px; font-size: clamp(30px, 8.4vw, 40px); }
+  .capo { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; min-height: 72px; padding-block: 12px; }
   .conto { grid-column: 1; grid-row: 2; font-size: 14px; }
   .miniature { display: none; }
   .freccia { grid-column: 2; grid-row: 1 / span 2; }
@@ -148,12 +149,16 @@
   .schermo { position: sticky; z-index: 5; inset: auto; top: 0; height: 56vw; max-height: 46svh; background: var(--buio); }
   .tela { inset: 0 0 1px; }
   .velo { background: linear-gradient(to top, var(--buio), transparent 45%); }
-  .lista { width: auto; padding: 0 var(--v-margine) 10vh; }
-  .riga { grid-template-columns: 4.4em minmax(0, 1fr); padding: 18px 0 8px; }
-  .data { font-size: 20px; align-self: start; padding-top: 8px; }
-  .riga[data-acceso] .data { transform: scale(1.12); }
-  .riga[data-acceso] .film { transform: none; }
-  .prenota { grid-column: 2; justify-self: start; flex-flow: row-reverse wrap; gap: 0 14px; }
+  .lista { width: auto; padding: 0 var(--v-margine) 12px; }
+  /* Ora, logo e Prenota su una riga sola; sotto, i dati a tutta larghezza. */
+  .riga { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 6px 12px; min-height: 0; padding: 16px 0; }
+  .data { font-size: 20px; }
+  .riga[data-acceso] .data { transform: none; }
+  .film { display: contents; }
+  .riga:not([data-acceso]) :is(.titolo, .dati) { opacity: 0.66; }
+  .titolo { font-size: 22px; transition: opacity var(--m-breve) var(--m-esce); }
+  .dati { grid-column: 2 / -1; grid-row: 2; font-size: 13.5px; transition: opacity var(--m-breve) var(--m-esce); }
+  .prenota { grid-column: 3; grid-row: 1; flex-direction: column; align-items: flex-end; gap: 0; }
   .riga[data-serie] { grid-template-columns: 5.3em minmax(0, 1fr); column-gap: 12px; padding: 6px 0; }
   .orario { padding: 0 12px; }
   .riga[data-serie] .data { align-self: center; padding: 0; font-size: 17px; }

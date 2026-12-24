@@ -12,8 +12,6 @@ import Speciale from './Speciale';
 import { IntermezzoBanner, IntermezzoQuinte, IntermezzoTrailer } from './Intermezzi';
 import { specialeInSala, type ProiezioneSpeciale } from './proiezioneSpeciale';
 import Oggi from './Oggi';
-import Prossimi from './Prossimi';
-import Trailer, { Silenzio } from './Trailer';
 import Lontani from './Lontani';
 import Pareti from './Pareti';
 import type { Parete } from './parete';
@@ -39,6 +37,9 @@ interface Props {
  * docs/scrollcraft/builds/vestri-sala/BRIEF.md). Una galleria che va dal film
  * più vicino al più lontano, calma all'inizio e intensa alla fine, in una
  * stanza buia che prende la luce del film che hai davanti.
+ *
+ * Il 24 dicembre 2026 Giovanni ha tolto le locandine di domani, il motto e il
+ * trailer a tutto schermo: da Oggi si passa a «Più avanti» e al programma.
  *
  * Il motore di scroll-craft (src/vendor/scrollcraft) fissa gli atti con
  * `position: sticky` e pubblica il loro progresso in `--sc-p`: lo scorrimento
@@ -95,18 +96,15 @@ export default function HomePage({ movies, speciali = [], pareti = [], nowIso, i
         <div className={base.atti}>
           {specialeVivo && <Speciale dati={specialeVivo} now={now} />}
           <Apertura film={plan.primo.movie} show={plan.primo.show} now={now} />
+          {/* Gli intermezzi della proiezione speciale stanno uno per intervallo, mai due di fila: chi scorre la ritrova. */}
+          {specialeVivo && <IntermezzoTrailer dati={specialeVivo} now={now} />}
           {plan.oggi.length > 0 && <Oggi slots={plan.oggi} now={now} />}
-          {/* Gli intermezzi della proiezione speciale, distanti fra loro: chi scorre la ritrova. */}
           {specialeVivo && <IntermezzoBanner dati={specialeVivo} now={now} />}
-          {plan.prossimi.length > 0 && <Prossimi slots={plan.prossimi} lontani={plan.lontani.length + (plan.trailer ? 1 : 0)} now={now} />}
-          {specialeVivo && <IntermezzoQuinte dati={specialeVivo} now={now} />}
-          {plan.trailer && <Silenzio film={plan.trailer.slot.movie} />}
-          {plan.trailer && <Trailer slot={plan.trailer.slot} trailerKey={plan.trailer.key} now={now} />}
           {conParete.length > 0
             ? <Pareti slots={plan.lontani} pareti={conParete} now={now} />
-            : plan.lontani.length > 0 && <Lontani slots={plan.lontani} now={now} dopoIlBuio={!!plan.trailer} />}
-          {specialeVivo && <IntermezzoTrailer dati={specialeVivo} now={now} />}
-          <Tutto film={plan.film} giorni={plan.giorni} now={now} />
+            : plan.lontani.length > 0 && <Lontani slots={plan.lontani} now={now} />}
+          {specialeVivo && <IntermezzoQuinte dati={specialeVivo} now={now} />}
+          <Tutto film={plan.film} giorni={plan.giorni} altri={conParete.length > 0 ? plan.lontani.length - conParete.length : 0} now={now} />
         </div>
       </div>
     </LuceProvider>
@@ -126,8 +124,6 @@ function aggiorna(p: Programma<Film>, live: Film[]): Programma<Film> {
   return {
     primo: slot(p.primo),
     oggi: p.oggi.map(slot),
-    prossimi: p.prossimi.map(slot),
-    trailer: p.trailer && { slot: slot(p.trailer.slot), key: p.trailer.key },
     lontani: p.lontani.map(slot),
     giorni: p.giorni.map(g => ({ dayKey: g.dayKey, slots: g.slots.map(slot) })),
     film: p.film.map(slot),

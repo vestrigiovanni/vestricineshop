@@ -5,7 +5,9 @@ import { resolveFestival, FESTIVAL_PRESTIGE } from './festivals';
  * La regia della home (26 ottobre 2026, con la skill scroll-craft): dai film in
  * sala decide che cosa va in ciascun atto della pagina. Il percorso è quello
  * di Giovanni: "i film più prossimi in sala fino a quelli più lontani", calmo
- * all'inizio e intenso alla fine, col trailer muto come momento da ricordare.
+ * all'inizio e intenso alla fine. Dal 24 dicembre 2026 le locandine di domani e
+ * il trailer a tutto schermo non ci sono più: al loro posto ci sono «Più
+ * avanti» e il programma in quattro tempi.
  * Funzione pura: niente fetch, niente DOM, stessa data → stessa pagina.
  * Vedi docs/scrollcraft/builds/vestri-sala/BRIEF.md.
  */
@@ -50,21 +52,13 @@ export interface Programma<M extends HomeMovie = HomeMovie> {
   primo: Slot<M>;
   /** Atto 2: gli altri film del giorno del primo (o del giorno dopo), uno che sfuma nell'altro. */
   oggi: Slot<M>[];
-  /** Atto 3: le locandine dei giorni dopo, che scorrono di lato. */
-  prossimi: Slot<M>[];
-  /** Atti 4 e 5: le luci si spengono e parte il trailer. */
-  trailer: { slot: Slot<M>; key: string } | null;
-  /** Atto 6: i film più lontani, a fasce sempre più strette. */
+  /** Atto 3, «Più avanti»: tutti i film che vengono dopo quelli di Oggi. */
   lontani: Slot<M>[];
-  /** Atto 7: tutto il programma, giorno per giorno. */
+  /** Atto 4: tutto il programma, giorno per giorno. */
   giorni: Giorno<M>[];
   /** Tutti i film, nell'ordine in cui arrivano in sala. */
   film: Slot<M>[];
 }
-
-/** Le locandine che scorrono di lato: almeno e al massimo. */
-export const PROSSIMI_MIN = 3;
-export const PROSSIMI_MAX = 6;
 
 // ─── Premi ────────────────────────────────────────────────────────────────
 
@@ -117,14 +111,6 @@ export function premioDi(m: HomeMovie): WeighedAward | null {
   return best && best.weight >= WON_WEIGHT ? best : null;
 }
 
-// ─── Seme ─────────────────────────────────────────────────────────────────
-
-export function seedFor(dayKey: string): number {
-  let h = 2166136261;
-  for (const c of dayKey) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-
 export const trailerOf = (m: HomeMovie): string =>
   m.trailerKey || (m.trailerKeys || []).find(Boolean) || '';
 
@@ -170,24 +156,7 @@ export function buildProgramma<M extends HomeMovie>(movies: M[], now: Date = new
     .filter((s): s is Slot<M> => !!s)
     .sort((a, b) => a.show.date.localeCompare(b.show.date));
   const inOggi = new Set(oggi.map(s => s.movie.id));
-  const resto = dopo.filter(s => !inOggi.has(s.movie.id));
-
-  // Le locandine prendono la prima metà di quello che resta; i lontani, il trailer e le fasce, il resto.
-  let prossimi: Slot<M>[] = [];
-  let dopoProssimi = resto;
-  if (resto.length >= PROSSIMI_MIN + 1) {
-    const n = Math.min(PROSSIMI_MAX, Math.max(PROSSIMI_MIN, Math.ceil(resto.length / 2)));
-    prossimi = resto.slice(0, n);
-    dopoProssimi = resto.slice(n);
-  }
-
-  // Il trailer: fra i primi due film con un trailer dopo le locandine, lo sceglie il seme del giorno.
-  // Se dopo non ce n'è, si torna indietro fino al primo film: il momento da ricordare non si perde.
-  const conTrailer = (xs: Slot<M>[]) => xs.filter(s => !!trailerOf(s.movie));
-  const candidati = [conTrailer(dopoProssimi), conTrailer(prossimi), conTrailer(oggi), conTrailer([primo])].find(c => c.length) || [];
-  const scelto = candidati.length ? candidati.slice(0, 2)[seedFor(toCinemaDayKey(now)) % Math.min(2, candidati.length)] : null;
-  const trailer = scelto ? { slot: scelto, key: trailerOf(scelto.movie) } : null;
-  const lontani = dopoProssimi.filter(s => s !== scelto);
+  const lontani = dopo.filter(s => !inOggi.has(s.movie.id));
 
   // Il programma intero: tutti gli spettacoli futuri, giorno per giorno.
   const tutti: Slot<M>[] = movies
@@ -201,5 +170,5 @@ export function buildProgramma<M extends HomeMovie>(movies: M[], now: Date = new
     else giorni.push({ dayKey, slots: [s] });
   }
 
-  return { primo, oggi, prossimi, trailer, lontani, giorni, film };
+  return { primo, oggi, lontani, giorni, film };
 }

@@ -112,6 +112,8 @@
 
 /* ─── Telefono: la locandina in alto, il testo largo in basso ─── */
 @media (max-width: 860px) {
+  /* Fino in fondo allo schermo anche quando la barra di Safari si ritira. */
+  .palco { height: 100vh; }
   .vicino {
     top: 76px;
     bottom: auto;
@@ -122,7 +124,7 @@
     left: var(--v-margine);
     right: var(--v-margine);
     width: auto;
-    bottom: clamp(32px, 7vh, 64px);
+    bottom: calc(clamp(32px, 7vh, 64px) + var(--barra));
   }
   .logo { height: 13vh; max-width: 82vw; }
   .quando { margin-top: 14px; }

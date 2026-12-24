@@ -1,8 +1,14 @@
 .tutto {
   position: relative;
-  padding-top: clamp(120px, 14vw, 220px);
+  padding-top: clamp(48px, 6vw, 96px);
 }
 .capo { max-width: 980px; margin: 0 var(--v-margine); }
+/* La riga che porta qui da «Più avanti»: attaccata al titolo, si leggono insieme. */
+.altri { margin: 0 0 clamp(6px, 0.8vw, 12px); color: var(--v-tenue); font-size: var(--t-sotto); }
+.altri a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+@media (hover: hover) and (pointer: fine) {
+  .altri a:hover { color: var(--v-ink); }
+}
 /* Il titolo della chiusura è il più grande della pagina: qui l'energia è al massimo. */
 .titolo {
   font-size: clamp(48px, 7vw, 112px);

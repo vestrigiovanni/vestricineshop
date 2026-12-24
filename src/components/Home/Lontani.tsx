@@ -26,11 +26,11 @@ import s from './Lontani.module.css';
  * Fino al 26 ottobre erano fasce che si aprivano a tendina: "così non mi
  * piace, non è elegante" (Giovanni).
  */
-export default function Lontani({ slots, now, dopoIlBuio }: { slots: Slot<Film>[]; now: Date; dopoIlBuio: boolean }) {
+export default function Lontani({ slots, now }: { slots: Slot<Film>[]; now: Date }) {
   const { stanze } = useStanze();
   const primo = giornoDi(slots[0].show.date, now), ultimo = giornoDi(slots[slots.length - 1].show.date, now);
   return (
-    <section className={s.lontani} data-atto="lontani" data-dopo-il-buio={dopoIlBuio ? '' : undefined} aria-labelledby="lontani-titolo">
+    <section className={s.lontani} data-atto="lontani" aria-labelledby="lontani-titolo">
       <header className={s.capo} data-sc-in>
         <h2 id="lontani-titolo" className={base.attoTitolo}>Più avanti.</h2>
         <p className={base.attoSotto}>{slots.length === 1 ? 'Un film' : `${slots.length} film`}{primo === ultimo ? '' : `, da ${primo.toLowerCase()} a ${ultimo.toLowerCase()}`}.</p>

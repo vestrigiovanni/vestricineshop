@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
 import type { Giorno, Slot } from './programma';
 import { dividi } from './cartellone';
-import { Film, giornoDi } from './shared';
+import { Film, giornoDi, vaiA } from './shared';
 import Muro from './Muro';
 import Palinsesto from './Palinsesto';
 import Coda from './Coda';
@@ -17,8 +18,11 @@ import s from './Tutto.module.css';
  * tre giorni sono un muro di locandine che si riordina, i tre dopo un
  * palinsesto dove ogni film è lungo quanto dura, altri tre scorrono come i
  * titoli di coda, e il resto è una lista col fermo immagine di fianco. Prima erano 29 locandine uguali e 24 righe uguali, una per giorno.
+ *
+ * `altri` sono i film di «Più avanti» rimasti senza parete: la riga che li
+ * annuncia sta qui, attaccata al titolo (Giovanni: "sono troppo distanti").
  */
-export default function Tutto({ film, giorni, now }: { film: Slot<Film>[]; giorni: Giorno<Film>[]; now: Date }) {
+export default function Tutto({ film, giorni, altri, now }: { film: Slot<Film>[]; giorni: Giorno<Film>[]; altri: number; now: Date }) {
   const { muro, palinsesto, coda, fermo } = useMemo(() => dividi(giorni), [giorni]);
   // Lo spettacolo scelto nel palinsesto sta qui: ci si arriva anche toccando una locandina del muro.
   const [scelto, setScelto] = useState<number | null>(null);
@@ -26,6 +30,13 @@ export default function Tutto({ film, giorni, now }: { film: Slot<Film>[]; giorn
   return (
     <section id="programma" className={s.tutto} data-atto="tutto" aria-labelledby="tutto-titolo">
       <header className={s.capo} data-sc-in>
+        {altri > 0 && (
+          <p className={s.altri}>
+            <a href="#programma" onClick={e => { e.preventDefault(); vaiA('#tutto-titolo', 32); }}>
+              {altri === 1 ? 'Un altro film è nel programma' : `Gli altri ${altri} film sono nel programma`} <ArrowDown size={16} strokeWidth={2} aria-hidden />
+            </a>
+          </p>
+        )}
         <h2 id="tutto-titolo" className={`${base.attoTitolo} ${s.titolo}`}>Tutto il programma.</h2>
         <p className={base.attoSotto}>
           {film.length === 1 ? 'Un film' : `${film.length} film`}, {spettacoli === 1 ? 'uno spettacolo' : `${spettacoli} spettacoli`}

@@ -35,32 +35,28 @@ describe('la regia della home', () => {
     expect(p.primo.movie.title).toBe('Primo');
     // "Oggi" ha gli altri film del giorno: il primo si è appena visto nell'apertura.
     expect(p.oggi.map(s => s.movie.title)).toEqual(['Pomeriggio', 'Stasera']);
-    expect(p.prossimi).toHaveLength(4);
-    const atti = [p.primo, ...p.oggi, ...p.prossimi, ...(p.trailer ? [p.trailer.slot] : []), ...p.lontani].map(s => s.movie.title);
+    const atti = [p.primo, ...p.oggi, ...p.lontani].map(s => s.movie.title);
     expect(new Set(atti).size).toBe(atti.length);
     expect(atti).toHaveLength(movies.length);
     // L'ultimo dei lontani è il più lontano di tutti.
     expect(p.lontani[p.lontani.length - 1].movie.title).toBe('Lontano');
   });
 
-  it('il trailer arriva dopo le locandine e salta i film senza trailer', () => {
-    const movies = [
+  it('«Più avanti» comincia subito dopo Oggi, da domani, e non lascia fuori nessuno', () => {
+    const p = buildProgramma([
       film('A', [giorno(26, 13)]),
       film('B', [giorno(26, 16)]),
-      ...[27, 27, 28, 28].map((d, i) => film(`P${i}`, [giorno(d, 10 + i)])),
-      film('Muto', [giorno(29, 10)], false),
-      film('T1', [giorno(29, 12)]),
-      film('T2', [giorno(30, 12)]),
-    ];
-    const p = buildProgramma(movies, NOW)!;
-    expect(['T1', 'T2']).toContain(p.trailer!.slot.movie.title);
-    expect(p.lontani.map(s => s.movie.title)).toContain('Muto');
+      film('Domani', [giorno(27, 10)]),
+      film('Senza trailer', [giorno(29, 10)], false),
+      film('Ultimo', [giorno(30, 12)]),
+    ], NOW)!;
+    expect(p.lontani.map(s => s.movie.title)).toEqual(['Domani', 'Senza trailer', 'Ultimo']);
   });
 
-  it('con pochi film il trailer si prende comunque, anche dal primo', () => {
+  it('con un film solo la pagina è quello, e basta', () => {
     const p = buildProgramma([film('Solo', [giorno(26, 20)])], NOW)!;
-    expect(p.oggi).toEqual([]);
-    expect(p.trailer!.slot.movie.title).toBe('Solo');
+    expect(p.primo.movie.title).toBe('Solo');
+    expect([...p.oggi, ...p.lontani]).toEqual([]);
   });
 
   it('"Oggi" non ha tetto: ci sono tutti i film del giorno, tranne il primo', () => {
@@ -74,8 +70,7 @@ describe('la regia della home', () => {
     pieno.subevents[0].isSoldOut = true;
     const p = buildProgramma([film('Primo', [giorno(26, 16)]), pieno, ...[27, 27, 28, 28, 30].map((d, i) => film(`D${i}`, [giorno(d, 10 + i)]))], NOW)!;
     expect(p.oggi.map(s => [s.movie.title, s.show.date])).toEqual([['Pieno', giorno(26, 20)]]);
-    const dopo = [...p.prossimi, ...p.lontani, ...(p.trailer ? [p.trailer.slot] : [])].map(s => s.movie.title);
-    expect(dopo).not.toContain('Pieno');
+    expect(p.lontani.map(s => s.movie.title)).not.toContain('Pieno');
   });
 
   it('se il primo è l\'ultimo film della sera, "Oggi" prende tutti quelli del giorno dopo', () => {

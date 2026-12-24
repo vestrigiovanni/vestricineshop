@@ -30,7 +30,7 @@ const chiediVolti = unstable_cache(async (tmdbId: string): Promise<Volto[]> => {
     .map(p => ({ nome: p.name, ruolo: isNonLatin(p.character || '') ? '' : (p.character || '').replace(/\s*\((voice|voce)\)$/i, ''), foto: p.profile_path as string }));
 }, ['film-volti-v1'], { revalidate: GIORNO });
 
-async function scarica(misura: string, path: string): Promise<Buffer> {
+export async function scarica(misura: string, path: string): Promise<Buffer> {
   const res = await fetch(`https://image.tmdb.org/t/p/${misura}${path.replace(/\.svg$/, '.png')}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`TMDB ${misura}${path}: ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
