@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import type { Film } from '@/components/Home/metadati';
-import { trailerOf } from '@/components/Home/programma';
+import { trailersOf } from '@/components/Home/programma';
 import { tramaBreve } from '@/utils/trama';
 import { bandeTrailer, type Bande } from './bandeTrailer';
 import { fotogrammi, withTaglines } from './filmImagery';
@@ -25,9 +25,10 @@ export interface DatiPagina {
   cast: string[];
   /** I fotogrammi che prendono il posto del trailer quando finisce o non c'è, il principale per primo. */
   fondali: string[];
-  trailer: string;
-  /** Le bande nere già dentro al video, da mandare fuori dallo schermo. */
-  bande: Bande;
+  /** I trailer, in ordine: se il primo fuori da YouTube non si vede si passa al prossimo. */
+  trailers: string[];
+  /** Le bande nere già dentro a ogni trailer, da mandare fuori dallo schermo. */
+  bande: Bande[];
   luce: LuceFilm;
 }
 
@@ -64,8 +65,8 @@ export const datiPagina = cache(async (tmdbId: number): Promise<DatiPagina | nul
     scheda.senzaLogo ? '' : trovaLogo(tmdbId, scheda.logo_path || '', scheda.title),
     fotogrammi(tmdbId, scheda.backdrop_path || '', scheda.extraBackdrops),
   ]);
-  const trailer = trailerOf(film as Film);
-  const [luce, bande] = await Promise.all([luceDi(logo, film.backdrop_path || ''), bandeTrailer(trailer)]);
+  const trailers = trailersOf(film as Film);
+  const [luce, bande] = await Promise.all([luceDi(logo, film.backdrop_path || ''), Promise.all(trailers.map(bandeTrailer))]);
 
   return {
     film: { ...film, logo_path: logo } as Film,
@@ -74,7 +75,7 @@ export const datiPagina = cache(async (tmdbId: number): Promise<DatiPagina | nul
     regia: nomi((film.director || '').split(','), crediti.regia, 3),
     cast: nomi(film.cast ?? [], crediti.cast, 6),
     fondali,
-    trailer,
+    trailers,
     bande,
     luce,
   };

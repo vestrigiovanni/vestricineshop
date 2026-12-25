@@ -120,10 +120,13 @@
 .audio:active { transform: scale(0.97); }
 
 /* ─── Il trailer, dove c'era la foto ─── */
-.video { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity 1.1s ease; pointer-events: none; }
-.video[data-va] { opacity: 1; }
-/* `--zoom` manda fuori le bande nere del video. */
-.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; transform: scale(var(--zoom)); }
+/* Si accende piano, sopra alla foto. Si spegne in un attimo: se YouTube si ferma, i suoi tasti non si devono vedere. */
+.video { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity 0.2s linear; pointer-events: none; }
+.video[data-va] { opacity: 1; transition: opacity 1.8s cubic-bezier(0.4, 0, 0.3, 1); }
+/* `--zoom` manda fuori le bande nere del video. YouTube sceglie la qualità dalla misura dell'iframe: finché
+ * nessuno lo guarda è metà dello schermo, poi il doppio, perché la camera lo ingrandisce fino a riempire tutto. */
+.video iframe { position: absolute; inset: 25%; width: 50%; height: 50%; border: 0; transform: scale(calc(var(--zoom) * 2)); }
+.video[data-grande] iframe { inset: -50%; width: 200%; height: 200%; transform: scale(calc(var(--zoom) / 2)); }
 
 .poi {
   position: absolute;
@@ -175,7 +178,9 @@
   .quadro { border-radius: 0; }
   /* Quadrata: più stretta tagliava i volti, e così orario e Prenota stanno nella stessa schermata. */
   .centro { aspect-ratio: 1; background: none; -webkit-mask-image: linear-gradient(#000 52%, transparent); mask-image: linear-gradient(#000 52%, transparent); }
-  .video { display: none; }
+  /* La foto è quadrata e il trailer no: lo schermo esce ai lati, così la riempie senza bande nere. */
+  .video { inset: 0 auto 0 50%; width: auto; aspect-ratio: 16 / 9; transform: translateX(-50%); }
+  .video[data-grande] iframe { inset: 0; width: 100%; height: 100%; transform: scale(var(--zoom)); }
 
   .scheda { display: block; height: auto; margin-top: -30vw; padding: 0 var(--v-margine); overflow: visible; background: none; opacity: 1 !important; pointer-events: auto !important; }
   .marchio { display: block; place-items: normal; padding: 0; background: none; font-size: 38px; }

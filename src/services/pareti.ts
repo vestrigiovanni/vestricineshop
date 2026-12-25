@@ -2,7 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { after } from 'next/server';
 import sharp from 'sharp';
 import { FOTO_MINIME, coloriDi, fotoDi, scegliPareti, toniDi, type Campione, type Foto, type Parete, type Volto } from '@/components/Home/parete';
-import { buildProgramma, trailerOf } from '@/components/Home/programma';
+import { buildProgramma, trailersOf } from '@/components/Home/programma';
 import { specialeInSala, type ProiezioneSpeciale } from '@/components/Home/proiezioneSpeciale';
 import type { GroupedMovie } from '@/components/Home/types';
 import { bandeTrailer } from './bandeTrailer';
@@ -60,7 +60,7 @@ async function parete(film: GroupedMovie, volti: Volto[]): Promise<Parete> {
   const foto = fotoDi(film), logo = film.logo_path && film.logo_path !== 'none' ? film.logo_path : '';
   const lavoro = Promise.all([
     misura(foto, film.poster_path || '', logo).catch(err => { console.warn('[pareti] misure', film.id, (err as Error).message); return null; }),
-    bandeTrailer(trailerOf(film)),
+    Promise.all(trailersOf(film).map(bandeTrailer)),
   ]);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const basta = new Promise<null>(ok => { timer = setTimeout(() => ok(null), PAZIENZA); });
@@ -68,14 +68,13 @@ async function parete(film: GroupedMovie, volti: Volto[]): Promise<Parete> {
   clearTimeout(timer);
   // In ritardo: il lavoro finisce dopo la risposta, e la cache serve chi arriva dopo.
   if (!pronto) after(() => lavoro.then(() => undefined));
-  const [m, bande] = pronto ?? [null, { sopra: 0, lati: 0 }];
-  const nere = Math.max(bande.sopra, bande.lati);
+  const [m, bande] = pronto ?? [null, []];
   return {
     id: film.id, volti,
     foto: m?.foto ?? foto.map(path => ({ path, x: 50 })),
     colori: m?.colori ?? coloriDi([]),
     // Un filo in più: l'orlo della banda è sempre sfumato.
-    ingrandisci: Math.round((1.03 / (1 - 2 * nere)) * 1000) / 1000,
+    ingrandisci: bande.map(b => Math.round((1.03 / (1 - 2 * Math.max(b.sopra, b.lati))) * 1000) / 1000),
   };
 }
 

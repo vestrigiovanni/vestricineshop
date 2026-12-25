@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTrailer } from '@/context/TrailerContext';
 import { linkFilm } from '@/utils/linkFilm';
-import { trailerOf } from './programma';
+import { trailersOf } from './programma';
 import { sala } from './metadati';
 import type { ConDate, Posto, SpecialeInSala } from './proiezioneSpeciale';
 import { useStanze, varDi } from './Luce';
@@ -127,27 +127,34 @@ export function IntermezzoQuinte({ dati, now }: Props) {
 
 /**
  * Prima di Oggi: il trailer verticale, muto e a ciclo, in un
- * telefono. Parte solo quando è in vista e si ferma appena esce: un video che
- * gira fuori schermo, col processore, ruba fotogrammi a tutta la pagina.
- * Con il movimento ridotto resta fermo sul suo fotogramma, coi comandi.
+ * telefono. Parte mezza schermata prima di vedersi e si ferma appena esce: un
+ * video che gira fuori schermo, col processore, ruba fotogrammi a tutta la
+ * pagina. Sotto c'è sempre il suo fotogramma: il video ci si accende sopra
+ * quando va davvero, e mai coi tasti del browser (24 dicembre 2026). Con il
+ * movimento ridotto resta il fotogramma, e il trailer si apre col suo tasto.
  */
 export function IntermezzoTrailer({ dati, now }: Props) {
   const { stanze } = useStanze();
   const { openTrailer } = useTrailer();
   const video = useRef<HTMLVideoElement>(null);
+  const [va, setVa] = useState(false);
   const tv = dati.speciale.materiale?.trailerVerticale;
-  const trailer = trailerOf(dati.movie);
+  const trailers = trailersOf(dati.movie);
 
   useEffect(() => {
     const el = video.current;
-    if (!el) return;
-    // Con il movimento ridotto non parte da solo: i comandi, e lo si avvia a mano.
-    if (!prefersMotion()) { el.controls = true; return; }
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { el.play().catch(() => {}); } else el.pause();
-    }, { threshold: 0.35 });
+    if (!el || !prefersMotion()) return;
+    let vicino = false;
+    const parti = () => { if (vicino && !document.hidden && el.paused) el.play().catch(() => {}); };
+    const io = new IntersectionObserver(voci => {
+      vicino = voci[voci.length - 1].isIntersecting;
+      if (vicino) parti(); else el.pause();
+    }, { rootMargin: '50% 0px' });
     io.observe(el);
-    return () => io.disconnect();
+    // Se il browser lo ferma mentre lo si guarda, riparte da solo.
+    const passo = window.setInterval(parti, 1000);
+    document.addEventListener('visibilitychange', parti);
+    return () => { io.disconnect(); clearInterval(passo); document.removeEventListener('visibilitychange', parti); };
   }, []);
 
   if (!tv?.src) return null;
@@ -162,12 +169,15 @@ export function IntermezzoTrailer({ dati, now }: Props) {
         <p className={s.riga}>{doveQuando(dati)}</p>
         <div className={s.azioni}>
           <Prenota show={dati.show} film={dati.movie} now={now} />
-          {trailer && <button type="button" className={base.prenotaLink} onClick={() => openTrailer(trailer)}>Guarda con l&apos;audio</button>}
+          {trailers.length > 0 && <button type="button" className={base.prenotaLink} onClick={() => openTrailer({ chiavi: trailers, titolo: dati.movie.title, foto: immagine(dati.speciale.fondale) })}>Guarda con l&apos;audio</button>}
         </div>
       </div>
       <div className={s.telefono}>
-        <video ref={video} className={s.video} src={immagine(tv.src)} poster={tv.poster ? immagine(tv.poster) : undefined}
-          muted loop playsInline preload="none" aria-label={`Il trailer di ${dati.movie.title}, senza audio`} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- il fotogramma del video, già della misura giusta */}
+        {tv.poster && <img src={immagine(tv.poster)} alt="" loading="lazy" className={s.fotogramma} />}
+        <video ref={video} className={s.video} src={immagine(tv.src)} data-va={va ? '' : undefined}
+          onPlaying={() => setVa(true)} onPause={() => setVa(false)}
+          muted loop playsInline disablePictureInPicture disableRemotePlayback controls={false} preload="none" aria-label={`Il trailer di ${dati.movie.title}, senza audio`} />
       </div>
     </section>
   );

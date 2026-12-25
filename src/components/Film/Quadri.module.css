@@ -1,12 +1,16 @@
 /* I fotogrammi dietro alla pagina: uno intero, o il mosaico. */
-.intero { position: absolute; inset: 0; opacity: 0; transition: opacity 2.4s ease-in-out; }
-.intero[data-su] { opacity: 1; }
+/* Sta sotto al video: se ne va solo quando lui si è acceso del tutto, se no in mezzo si vedrebbe il nero. */
+.intero { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease-in-out 2.4s; }
+.intero[data-su] { opacity: 1; transition: opacity 2.4s ease-in-out; }
+/* Se il video si ferma, la foto è già lì. */
+.intero[data-su][data-svelto] { transition: opacity 0.15s linear; }
 .foto { object-fit: cover; object-position: center 30%; opacity: 0; transform: scale(1.06); transition: opacity 1.8s ease-in-out, transform 9s cubic-bezier(0.2, 0.6, 0.3, 1); }
 .foto[data-pronto] { opacity: 1; transform: none; }
 
 /* Sette quadri che riempiono lo schermo giusti: 4 × 3 da largo, 2 × 6 in piedi. */
 .mosaico {
   position: absolute;
+  z-index: 2;
   inset: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);

@@ -29,9 +29,11 @@ export function rinnova(celle: number[], foto: number, giro: number): number[] {
  * trailer non c'è o non parte; un mosaico, che si riempie quadro per quadro
  * sopra alle ultime immagini, quando il trailer finisce.
  */
-export default function Quadri({ foto, intero, mosaico, prepara, mosso, onPronto }: {
+export default function Quadri({ foto, intero, svelto, mosaico, prepara, mosso, onPronto }: {
   foto: string[];
   intero: boolean;
+  /** Il fotogramma prende il posto del video che si è fermato: subito, non in dissolvenza. */
+  svelto: boolean;
   mosaico: boolean;
   /** Fra poco serve il mosaico: si caricano le immagini. */
   prepara: boolean;
@@ -64,7 +66,7 @@ export default function Quadri({ foto, intero, mosaico, prepara, mosso, onPronto
   if (!foto.length) return null;
   return (
     <>
-      <div className={s.intero} data-su={intero || (mosaico && !quanti) ? '' : undefined}><Cella src={foto[quale]} sizes="100vw" onPronto={onPronto} /></div>
+      <div className={s.intero} data-su={intero || (mosaico && !quanti) ? '' : undefined} data-svelto={svelto && !mosaico ? '' : undefined}><Cella src={foto[quale]} sizes="100vw" onPronto={onPronto} /></div>
       {quanti > 0 && (mosaico || prepara) && (
         <div className={s.mosaico} data-su={mosaico ? '' : undefined} data-quanti={quanti}>
           {celle.map((f, i) => (

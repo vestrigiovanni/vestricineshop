@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { useTrailer } from '@/context/TrailerContext';
-import { trailerOf } from './programma';
+import { trailersOf } from './programma';
 import { sala } from './metadati';
 import type { SpecialeInSala } from './proiezioneSpeciale';
 import { useStanze, varDi } from './Luce';
@@ -35,7 +35,7 @@ export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; no
   const { openTrailer } = useTrailer();
   const { stanze } = useStanze();
   const { speciale, movie, show, orari } = dati;
-  const trailer = trailerOf(movie);
+  const trailers = trailersOf(movie);
   const dove = sala(show);
   // "ogni giorno alle 16:00 e alle 21:00": gli orari, non le date.
   const quando = orari.length ? `ogni giorno alle ${orari.join(' e alle ')}` : '';
@@ -72,7 +72,7 @@ export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; no
           <div className={s.azioni}>
             <Prenota show={show} film={movie} now={now} />
             {!show.isSoldOut && <Posti show={show} sempre />}
-            {trailer && <button type="button" className={base.prenotaLink} onClick={() => openTrailer(trailer)}>Guarda il trailer</button>}
+            {trailers.length > 0 && <button type="button" className={base.prenotaLink} onClick={() => openTrailer({ chiavi: trailers, titolo: movie.title, foto: immagine(speciale.fondale) })}>Guarda il trailer</button>}
           </div>
         </div>
       </div>

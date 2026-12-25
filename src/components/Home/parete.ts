@@ -18,8 +18,8 @@ export interface Parete {
   foto: Foto[];
   volti: Volto[];
   colori: { campo: string; uno: string };
-  /** Di quanto va ingrandito il trailer per mandare fuori le sue bande nere. */
-  ingrandisci: number;
+  /** Di quanto va ingrandito ogni trailer (`trailersOf`) per mandare fuori le sue bande nere. */
+  ingrandisci: number[];
 }
 
 /** Quante pareti, e il minimo perché una parete sia piena. */

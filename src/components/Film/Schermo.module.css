@@ -12,6 +12,7 @@
 .film {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   opacity: 0;
   transform: scale(1.07);
   transition: opacity 1.5s ease-in-out, transform 0s 1.5s;
@@ -21,8 +22,12 @@
   transform: none;
   transition: opacity 2.6s cubic-bezier(0.4, 0, 0.3, 1), transform 8s cubic-bezier(0.16, 0.6, 0.3, 1);
 }
-/* Il video copre lo schermo come una foto. */
+/* Il video copre lo schermo come una foto, e ci si accende sopra. Si spegne in un
+ * attimo: se YouTube si ferma, i suoi tasti non si devono vedere. */
 .video {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.2s linear;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -30,6 +35,7 @@
   height: max(100vh, 56.25vw);
   translate: -50% -50%;
 }
+.video[data-acceso] { opacity: 1; transition: opacity 2.4s cubic-bezier(0.4, 0, 0.3, 1); }
 .video iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 
 /* Sul telefono in piedi, in fondo, intorno al video intero c'è la luce del film. */
@@ -40,6 +46,7 @@
  * processore Firefox le sfumature CSS le ricalcola a ogni passo. */
 .velo {
   position: absolute;
+  z-index: 3;
   inset: 0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 100 100'%3E%3CradialGradient id='r' cx='.5' cy='.47' r='.62'%3E%3Cstop offset='0' stop-opacity='.12'/%3E%3Cstop offset='.4' stop-opacity='.1'/%3E%3Cstop offset='.72' stop-opacity='.28'/%3E%3Cstop offset='1' stop-opacity='.66'/%3E%3C/radialGradient%3E%3Crect width='100' height='100' fill='url(%23r)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }

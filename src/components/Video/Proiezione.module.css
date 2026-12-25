@@ -1,0 +1,48 @@
+/* Lo schermo: la foto del film al buio, e il video che ci si accende sopra. */
+.schermo {
+  --lettera: var(--v-font, -apple-system, BlinkMacSystemFont, 'SF Pro Text', var(--font-inter), 'Helvetica Neue', Arial, sans-serif);
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+.foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: sorge 7s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+/* Mentre si aspetta la foto non sta ferma: sale dal buio e si avvicina appena. */
+@keyframes sorge { from { opacity: 0; transform: scale(1.06); } 22% { opacity: 0.62; } to { opacity: 0.8; transform: none; } }
+
+/* Il nero dietro al video arriva insieme a lui: un trailer più stretto dello schermo non lascia vedere la foto ai lati. */
+.video { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.22s linear; }
+.video[data-acceso] { opacity: 1; transition: opacity 1.8s cubic-bezier(0.4, 0, 0.3, 1); }
+.video iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+.niente { position: absolute; inset: auto 0 18%; margin: 0; text-align: center; color: #fff; font: 500 17px/1.4 var(--lettera); }
+
+.audio {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right, 0px));
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 17px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(20, 20, 22, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(245, 245, 247, 0.14);
+  color: #f5f5f7;
+  font: 500 15px/1 var(--lettera);
+  letter-spacing: -0.014em;
+  cursor: pointer;
+  animation: affaccia 0.4s ease-out both;
+  transition: opacity 0.4s ease, transform 0.16s ease;
+}
+.audio:active { transform: scale(0.96); }
+@keyframes affaccia { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .foto { animation: none; opacity: 0.8; } }

@@ -111,8 +111,12 @@ export function premioDi(m: HomeMovie): WeighedAward | null {
   return best && best.weight >= WON_WEIGHT ? best : null;
 }
 
-export const trailerOf = (m: HomeMovie): string =>
-  m.trailerKey || (m.trailerKeys || []).find(Boolean) || '';
+/** Quanti trailer si provano, al massimo, prima di restare sulla foto. */
+const PROVE = 3;
+/** I trailer di un film, quello scelto per primo: se uno fuori da YouTube non parte si passa al prossimo. */
+export const trailersOf = (m: HomeMovie): string[] =>
+  [...new Set([m.trailerKey, ...(m.trailerKeys || [])].filter((k): k is string => !!k))].slice(0, PROVE);
+export const trailerOf = (m: HomeMovie): string => trailersOf(m)[0] ?? '';
 
 // ─── La pagina ────────────────────────────────────────────────────────────
 

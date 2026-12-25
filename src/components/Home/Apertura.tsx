@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useTrailer } from '@/context/TrailerContext';
-import { trailerOf } from './programma';
+import { trailersOf } from './programma';
 import { Cartellino, Posti, Quando } from './Dati';
 import { Film, FilmLogo, Prenota, Show, img } from './shared';
 import base from './Home.module.css';
@@ -25,7 +25,7 @@ import s from './Apertura.module.css';
  */
 export default function Apertura({ film, show, now }: { film: Film; show: Show; now: Date }) {
   const { openTrailer } = useTrailer();
-  const trailer = trailerOf(film);
+  const trailers = trailersOf(film);
 
   return (
     <section className={s.apertura} data-atto="apertura" data-sc-act="pin" data-sc-span="1.7" style={{ height: '170vh' }} data-luce={film.id} data-film-ancora={film.id} aria-labelledby="apertura-titolo">
@@ -58,7 +58,7 @@ export default function Apertura({ film, show, now }: { film: Film; show: Show; 
             <div className={s.azioni}>
               <Prenota show={show} film={film} now={now} />
               {!show.isSoldOut && <Posti show={show} sempre />}
-              {trailer && <button type="button" className={base.prenotaLink + ' ' + s.trailer} onClick={() => openTrailer(trailer)}>Guarda il trailer</button>}
+              {trailers.length > 0 && <button type="button" className={base.prenotaLink + ' ' + s.trailer} onClick={() => openTrailer({ chiavi: trailers, titolo: film.title, foto: img(film.backdrop_path, 'w1280') })}>Guarda il trailer</button>}
             </div>
           </div>
         </div>

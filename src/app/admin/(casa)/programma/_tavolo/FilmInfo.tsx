@@ -5,6 +5,7 @@ import { Check, Play, Plus, X } from 'lucide-react';
 import { getTMDBImageUrl } from '@/services/tmdb.utils';
 import { type BrowserFilm, is4K, metaLine, useFilmCard } from './filmCard';
 import { PosterCard } from './FilmShelf';
+import Proiezione from '@/components/Video/Proiezione';
 import styles from './FilmInfo.module.css';
 
 interface Props {
@@ -75,13 +76,9 @@ export default function FilmInfo({ film, selected, onToggle, onOpen, onClose }: 
 
         <div className={styles.top}>
           {trailer ? (
-            <iframe
-              className={styles.trailer}
-              src={`https://www.youtube-nocookie.com/embed/${trailer}?autoplay=1&rel=0&modestbranding=1`}
-              title={`Trailer di ${title}`}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
+            <div className={styles.trailer}>
+              <Proiezione className={styles.schermo} chiavi={[trailer]} foto={backdrop ?? ''} titolo={title} suFine={() => setTrailer(null)} />
+            </div>
           ) : (
             <>
               {backdrop ? (

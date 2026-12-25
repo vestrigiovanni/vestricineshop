@@ -4,11 +4,12 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react
 import Image from 'next/image';
 import { Play } from 'lucide-react';
 import { useTrailer } from '@/context/TrailerContext';
-import { trailerOf, type Slot } from './programma';
+import { trailersOf, type Slot } from './programma';
 import type { Foto, Parete as Dati, Volto } from './parete';
 import { useStanze, varDi } from './Luce';
 import { Posti } from './Dati';
 import { cartellino, divietoEsteso, premi, type Premio } from './metadati';
+import { PERMESSI, indirizzo, proiettore, type Proiettore } from '../Video/proiettore';
 import { Film, FilmLogo, Prenota, giornoDi, img, prefersMotion, quando } from './shared';
 import base from './Home.module.css';
 import s from './Pareti.module.css';
@@ -18,7 +19,7 @@ import s from './Pareti.module.css';
  * nove prove: "arricchiscile a più non posso"). Un film riempie lo schermo con
  * una sua foto e il logo; scorrendo la foto si allontana, e si scopre che era
  * al centro di una parete piena: locandina, volti, scene, premi, la scheda con
- * Prenota, e il trailer che parte dove c'era la foto. Una delle foto della
+ * Prenota, e il trailer che si accende sopra alla foto. Una delle foto della
  * parete è già il film dopo: ci si entra, e ricomincia.
  *
  * Lo scorrimento è quello del browser: la parete sta ferma (`position:
@@ -28,7 +29,8 @@ import s from './Pareti.module.css';
  * Sul telefono niente camera ("potrebbe fare un po' di confusione", Giovanni,
  * 24 dicembre 2026): le stesse pareti stanno una sotto l'altra, una pagina per
  * film, con la foto, il logo, la scheda, i volti e i premi. Lo fa il foglio di
- * stile; qui la camera semplicemente non parte.
+ * stile; qui la camera semplicemente non parte. Il trailer invece si accende
+ * sulla foto come sul computer (Giovanni, 25 dicembre 2026).
  *
  * Quali film hanno la parete lo decide `parete.ts`; gli altri si trovano nel
  * programma. Se TMDB non dà niente resta la galleria (`Lontani.tsx`).
@@ -42,8 +44,10 @@ const CORSA = 3.3;
 const AVANZO = 0.12;
 /** Di quanto scivola ogni colonna, in altezze di schermo: le più lontane più svelte. */
 const SCIVOLA = [-0.16, 0.075, 0, -0.075, 0.16];
-/** YouTube, appena il video parte, ci scrive sopra titolo e tasti: spariscono dopo tre secondi e mezzo. */
-const TASTI = 3800;
+/** Da qui in poi si va verso il film dopo: il suo trailer torna grande e nitido. Tornando indietro vale al contrario. */
+const PREPARA = 0.3;
+/** Sul telefono: quanta foto si deve vedere perché si accenda. */
+const ACCENDE = 0.35;
 
 const stringi = (v: number) => Math.min(1, Math.max(0, v));
 const dolce = (t: number) => t * t * t * (t * (6 * t - 15) + 10);
@@ -91,15 +95,15 @@ function Parete({ slot, dati, now, prima, conFoto, accento, dopo, children }: Pr
   const { foto, volti } = dati;
   const c = cartellino(film, show, now);
   const parole = (film.tagline || '').trim().split(/\s+/).filter(Boolean);
-  const trailer = trailerOf(film);
+  const trailers = trailersOf(film);
   const lista = premi(film, 3);
   // Le foto girano: se sono poche tornano, ma mai due uguali vicine.
   const f = (k: number) => foto[1 + (k % (foto.length - 1))];
   const scena = (k: number, classe = '') => <Quadro foto={f(k)} pronto={conFoto} classe={classe} />;
   const coppia = (a: number, b: number) => <Volti volti={[volti[a], volti[b]].filter(Boolean)} pronto={conFoto} />;
   return (
-    <article className={s.parete} data-parete data-trailer={trailer} data-film={film.id} data-film-ancora={film.id} data-visibile={prima ? '' : undefined} aria-label={film.title}
-      style={{ ...accento, '--campo': dati.colori.campo, '--uno': dati.colori.uno, '--zoom': dati.ingrandisci } as CSSProperties}>
+    <article className={s.parete} data-parete data-film={film.id} data-film-ancora={film.id} data-visibile={prima ? '' : undefined} aria-label={film.title}
+      style={{ ...accento, '--campo': dati.colori.campo, '--uno': dati.colori.uno } as CSSProperties}>
       <div className={s.piano} data-piano>
         <div className={`${s.colonna} ${s.fuoriSx}`} data-colonna>{scena(5)}{scena(3)}{scena(1)}</div>
         <div className={`${s.colonna} ${s.sx}`} data-colonna>
@@ -112,7 +116,7 @@ function Parete({ slot, dati, now, prima, conFoto, accento, dopo, children }: Pr
           {scena(4, s.senzaTelefono)}
           <div className={`${s.quadro} ${s.centro}`} data-centro>
             {conFoto && <Image src={img(foto[0].path, 'w1280')} alt="" fill sizes="100vw" style={{ objectPosition: `${foto[0].x}% 50%` }} />}
-            <div className={s.video} data-video />
+            <div className={s.video} data-video data-trailer={trailers.join(' ')} data-zoom={dati.ingrandisci.join(' ')} />
           </div>
           <div className={`${s.quadro} ${s.scheda}`} data-scheda>
             <h3 className={s.marchio}>{conFoto && <FilmLogo film={film} className={s.logo} sizes="(max-width: 860px) 64vw, 19vw" />}</h3>
@@ -127,7 +131,7 @@ function Parete({ slot, dati, now, prima, conFoto, accento, dopo, children }: Pr
               <div className={s.azioni}>
                 <Prenota show={show} film={film} now={now} />
                 {!show.isSoldOut && <Posti show={show} />}
-                {trailer && <button type="button" className={s.audio} onClick={() => openTrailer(trailer)}><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden /><span className={s.senzaTelefono}>Guarda con l&apos;audio</span><span className={s.soloTelefono}>Guarda il trailer</span></button>}
+                {trailers.length > 0 && <button type="button" className={s.audio} onClick={() => openTrailer({ chiavi: trailers, titolo: film.title, foto: img(foto[0].path, 'w1280') })}><Play size={14} fill="currentColor" strokeWidth={0} aria-hidden /><span className={s.senzaTelefono}>Guarda con l&apos;audio</span><span className={s.soloTelefono}>Guarda il trailer</span></button>}
               </div>
             </div>
           </div>
@@ -211,7 +215,7 @@ function useCamera(root: React.RefObject<HTMLElement | null>, n: number, setPron
 
 type Pronte = (f: (v: number) => number) => void;
 
-/** Sul telefono: si preparano le foto dei film in arrivo, e la stanza prende la luce di quello a metà schermo. */
+/** Sul telefono: si preparano le foto dei film in arrivo, la stanza prende la luce di quello a metà schermo, e la foto che si ha davanti si accende. */
 function fila(sezione: HTMLElement, setPronte: Pronte) {
   const pareti = [...sezione.querySelectorAll<HTMLElement>('[data-parete]')];
   const arriva = new IntersectionObserver(voci => {
@@ -221,7 +225,20 @@ function fila(sezione: HTMLElement, setPronte: Pronte) {
     for (const v of voci) if (v.isIntersecting) sezione.dataset.luce = (v.target as HTMLElement).dataset.film;
   }, { rootMargin: '-50% 0px -49% 0px' });
   for (const p of pareti) { arriva.observe(p); aMeta.observe(p); }
-  return () => { arriva.disconnect(); aMeta.disconnect(); };
+
+  const foto = pareti.map(p => p.querySelector<HTMLElement>('[data-centro]')!);
+  const posti = pareti.map(p => p.querySelector<HTMLElement>('[data-video]')!);
+  // Al telefono memoria e rete sono poche: si tengono pronti i due film dopo e quello appena passato.
+  const schermi = prefersMotion() ? schermiDellePareti(posti, 1, 2) : null;
+  const quanto = foto.map(() => 0);
+  const siVede = new IntersectionObserver(voci => {
+    for (const v of voci) quanto[foto.indexOf(v.target as HTMLElement)] = v.intersectionRatio;
+    const max = Math.max(...quanto), i = quanto.indexOf(max);
+    // Il prossimo resta piccolo: in alta qualità ruberebbe la rete a quello che si guarda.
+    schermi?.guarda(max ? posti[i] : null, null, max >= ACCENDE);
+  }, { threshold: [0, ACCENDE, 0.6, 0.9] });
+  if (schermi) for (const f of foto) siVede.observe(f);
+  return () => { arriva.disconnect(); aMeta.disconnect(); siVede.disconnect(); schermi?.chiudi(); };
 }
 
 /**
@@ -238,8 +255,9 @@ function camera(sezione: HTMLElement, palco: HTMLElement, n: number, setPronte: 
     colonne: [...el.querySelectorAll<HTMLElement>('[data-colonna]')],
     c: null as Punto | null, p: null as Punto | null, zoomC: 1, zoomP: 1,
   }));
-  const video = trailerDellaParete();
-  let W = 1, H = 1, cima = 0, passo = 1, raf = 0, m = 0, viva = -1, prima = 0, vicina = false;
+  // Con meno movimento niente video: restano le foto, e il trailer si apre col suo tasto.
+  const schermi = mosso ? schermiDellePareti(pareti.map(x => x.video)) : null;
+  let W = 1, H = 1, cima = 0, passo = 1, raf = 0, m = 0, viva = -1, prima = 0, vicina = false, verso = 1, davanti = 0;
 
   /** Il centro di un pezzo rispetto al centro dello schermo, senza le trasformazioni. */
   const punto = (el: HTMLElement, piano: HTMLElement): Punto => {
@@ -301,10 +319,14 @@ function camera(sezione: HTMLElement, palco: HTMLElement, n: number, setPronte: 
     x.scheda.style.pointerEvents = apre > 0.6 && entra < 0.3 ? '' : 'none';
     if (x.poi) x.poi.style.opacity = (1 - stringi((q - 0.72) / 0.08)).toFixed(3);
     if (x.motto) x.motto.style.setProperty('--q', mosso ? stringi((q - 0.3) / 0.2).toFixed(3) : '1');
-    if (vicina && mosso && apre > 0.98 && entra < 0.02) {
-      video.accendi(x.video, x.el.dataset.trailer || '');
-      setPronte(v => Math.max(v, i + 3));
-    } else video.spegni();
+    if (vicina) {
+      // Da che parte si va: qualche tacca di rotella all'indietro non conta.
+      if (Math.abs(m - davanti) > 0.06) { verso = m > davanti ? 1 : -1; davanti = m; }
+      const poi = (verso > 0 ? q > PREPARA : q < 1 - PREPARA) ? pareti[i + verso] : undefined;
+      // Il primo schermo si accende quando è a metà della finestra: prima non si vedrebbe la dissolvenza.
+      schermi?.guarda(x.video, poi?.video ?? null, scrollY + H * 0.5 > cima);
+      if (apre > 0.98) setPronte(v => Math.max(v, i + 3));
+    } else schermi?.guarda(null, null, false);
     if (m !== meta) chiedi();
   };
   const chiedi = () => {
@@ -317,8 +339,8 @@ function camera(sezione: HTMLElement, palco: HTMLElement, n: number, setPronte: 
   const io = new IntersectionObserver(voci => {
     vicina = voci[voci.length - 1].isIntersecting;
     if (vicina) { misura(); addEventListener('scroll', chiedi, { passive: true }); }
-    else { removeEventListener('scroll', chiedi); video.spegni(); chiedi(); }
-  }, { rootMargin: '30% 0px' });
+    else { removeEventListener('scroll', chiedi); chiedi(); }
+  }, { rootMargin: '60% 0px' });
   io.observe(sezione);
   // La pagina sopra può cambiare altezza (un giorno che si apre, un'immagine che arriva), e il telefono può girarsi.
   let attesa = 0;
@@ -329,48 +351,119 @@ function camera(sezione: HTMLElement, palco: HTMLElement, n: number, setPronte: 
   return () => {
     io.disconnect(); ro.disconnect(); clearTimeout(attesa); cancelAnimationFrame(raf);
     removeEventListener('scroll', chiedi);
-    video.chiudi();
+    schermi?.chiudi();
   };
 }
 
+// ─── Gli schermi ──────────────────────────────────────────────────────────
+
+/** Da che secondo cominciano i trailer: prima ci sono le sigle. */
+const INIZIO = 8;
+/** Quanto si taglia in fondo: lì YouTube mette i video suggeriti. */
+const CODA = 9;
+/** Quanto ci mette uno schermo a spegnersi, prima di togliere il video (Pareti.module.css). */
+const SPEGNE = 700;
+/** Quanto si aspetta un trailer lento prima di far partire anche il prossimo (millisecondi). */
+const PAZIENZA = 6000;
+/** Se la pagina non finisce di caricarsi, dopo tanto i trailer partono lo stesso. */
+const COMUNQUE = 1200;
+
+interface Schermo { iframe: HTMLIFrameElement; lettore: Proiettore; pulito: boolean }
+
 /**
- * Il trailer della parete: uno solo alla volta, muto. L'iframe si monta quando
- * ci si ferma davanti alla parete e se ne va quando si riparte: due video che
- * vanno insieme, col processore, sono una pagina a scatti.
+ * Gli schermi delle pareti (24 dicembre 2026, Giovanni: "schermi che si
+ * accendono in dissolvenza, come ad un museo"). I trailer partono tutti appena
+ * si apre la home, uno dopo l'altro, al buio: quando ci si arriva YouTube ha già
+ * tolto le sue scritte e lo schermo si accende subito, sopra alla foto. La foto
+ * resta sotto, per chi scorre più in fretta della rete.
+ *
+ * Finché non li si guarda vanno piccoli e al rallentatore, così in quattro non
+ * pesano; quello davanti e quello che sta per arrivare tornano grandi.
  */
-function trailerDellaParete() {
-  let ora: { posto: HTMLElement; iframe: HTMLIFrameElement; via: number } | null = null;
-  const spegni = () => {
-    if (!ora) return;
-    const { posto, iframe, via } = ora;
-    ora = null;
-    clearTimeout(via);
-    posto.removeAttribute('data-va');
-    window.setTimeout(() => iframe.remove(), 700);
+function schermiDellePareti(posti: HTMLElement[], indietro = posti.length, oltre = posti.length) {
+  const accesi = new Map<HTMLElement, Schermo>(), persi = new Set<HTMLElement>();
+  let guardato: HTMLElement | null = null, prossimo: HTMLElement | null = null, luce = false, attesa = 0, scorta = 0, partiti = false, qui = 0;
+  const distanza = (p: HTMLElement) => Math.abs(posti.indexOf(p) - qui);
+  const serve = (p: HTMLElement) => { const d = posti.indexOf(p) - qui; return d >= -indietro && d <= oltre; };
+
+  const mostra = () => {
+    for (const [posto, x] of accesi) {
+      posto.toggleAttribute('data-va', luce && posto === guardato && x.pulito);
+      posto.toggleAttribute('data-grande', posto === guardato || posto === prossimo);
+      x.lettore.piano(posto !== guardato);
+    }
   };
-  const accendi = (posto: HTMLElement, chiave: string) => {
-    if (ora?.posto === posto || !chiave) return;
-    spegni();
+  /** Il prossimo da far partire: prima quelli vicini a dove si è. */
+  const avanti = () => {
+    clearTimeout(attesa);
+    const posto = posti.filter(p => !accesi.has(p) && !persi.has(p) && serve(p)).sort((a, b) => distanza(a) - distanza(b))[0];
+    if (!posto || !partiti) return;
+    monta(posto);
+    // Il prossimo parte quando questo sta andando; se la rete è lenta non lo si aspetta per sempre.
+    attesa = window.setTimeout(avanti, PAZIENZA);
+  };
+  const monta = (posto: HTMLElement, quale = 0, volta = 0) => {
+    const chiave = (posto.dataset.trailer || '').split(' ')[quale];
+    if (!chiave) { persi.add(posto); avanti(); return; }
     const iframe = document.createElement('iframe');
-    iframe.src = `https://www.youtube-nocookie.com/embed/${chiave}?autoplay=1&mute=1&controls=0&loop=1&playlist=${chiave}&playsinline=1&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&enablejsapi=1&start=8`;
-    iframe.allow = 'autoplay; encrypted-media';
+    iframe.src = indirizzo(chiave, INIZIO);
+    iframe.allow = PERMESSI;
     iframe.tabIndex = -1;
     iframe.title = 'Trailer, senza audio';
-    iframe.onload = () => iframe.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: chiave }), '*');
+    // Ogni trailer ha le sue bande nere.
+    posto.style.setProperty('--zoom', (posto.dataset.zoom || '').split(' ')[quale] || '1.03');
     posto.append(iframe);
-    ora = { posto, iframe, via: 0 };
+    const x: Schermo = {
+      iframe, pulito: false,
+      lettore: proiettore(iframe, {
+        inizio: INIZIO, coda: CODA, giro: true,
+        suAcceso: su => { x.pulito = su; mostra(); },
+        suVa: avanti,
+        // Uno che fuori da YouTube non si vede lascia il posto al prossimo; uno che si pianta riprova una volta.
+        suGuasto: perche => {
+          smonta(posto);
+          if (perche === 'piantato' && !volta) monta(posto, quale, 1); else monta(posto, quale + 1);
+        },
+      }),
+    };
+    accesi.set(posto, x);
+    mostra();
   };
-  // La foto resta finché il video non va davvero: se non parte si vede lei, non il nero.
-  const ascolta = (e: MessageEvent) => {
-    if (!ora || ora.via || e.source !== ora.iframe.contentWindow || typeof e.data !== 'string') return;
-    try {
-      if (JSON.parse(e.data).info?.playerState !== 1) return;
-      const { posto, iframe } = ora;
-      // I sottotitoli che YouTube accende da solo starebbero sopra al video, tagliati.
-      iframe.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'unloadModule', args: ['captions'] }), '*');
-      ora.via = window.setTimeout(() => posto.setAttribute('data-va', ''), TASTI);
-    } catch { /* messaggi d'altro tipo */ }
+  const smonta = (posto: HTMLElement) => {
+    const x = accesi.get(posto);
+    if (!x) return;
+    accesi.delete(posto);
+    x.lettore.chiudi();
+    posto.removeAttribute('data-va');
+    window.setTimeout(() => x.iframe.remove(), SPEGNE);
   };
-  addEventListener('message', ascolta);
-  return { accendi, spegni, chiudi: () => { removeEventListener('message', ascolta); spegni(); } };
+
+  // Appena la pagina ha finito di caricarsi: la prima cosa che si vede arriva prima. Ma se
+  // un'immagine lenta tiene in sospeso il caricamento, i trailer non restano ad aspettarla.
+  const parti = () => { clearTimeout(scorta); if (!partiti) { partiti = true; avanti(); } };
+  if (document.readyState === 'complete') parti();
+  else { addEventListener('load', parti, { once: true }); scorta = window.setTimeout(parti, COMUNQUE); }
+
+  return {
+    /** Lo schermo che si ha davanti, quello che sta per arrivare, e se si è già abbastanza vicini da accenderlo. */
+    guarda: (davanti: HTMLElement | null, poi: HTMLElement | null, accendi: boolean) => {
+      if (davanti === guardato && poi === prossimo && accendi === luce) return;
+      const eraQui = qui;
+      guardato = davanti; prossimo = poi; luce = accendi;
+      if (davanti) { qui = posti.indexOf(davanti); parti(); }
+      // Chi è arrivato di corsa non aspetta il suo turno.
+      if (davanti && !accesi.has(davanti) && !persi.has(davanti)) monta(davanti);
+      if (qui !== eraQui && indietro < posti.length) {
+        for (const posto of [...accesi.keys()]) if (!serve(posto)) smonta(posto);
+        avanti();
+      }
+      mostra();
+    },
+    chiudi: () => {
+      removeEventListener('load', parti);
+      clearTimeout(attesa); clearTimeout(scorta);
+      partiti = false;
+      for (const posto of [...accesi.keys()]) smonta(posto);
+    },
+  };
 }

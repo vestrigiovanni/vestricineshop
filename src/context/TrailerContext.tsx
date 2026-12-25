@@ -1,33 +1,29 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useCallback, useContext, useState } from 'react';
+
+/** Un trailer da vedere con l'audio, a sala buia. */
+export interface Spettacolo {
+  /** I trailer del film, in ordine: se il primo non si vede si passa al prossimo. */
+  chiavi: string[];
+  titolo: string;
+  /** L'indirizzo della foto che sta sullo schermo finché il video non si accende. */
+  foto: string;
+}
 
 interface TrailerContextType {
-  isOpen: boolean;
-  videoId: string | null;
-  openTrailer: (videoId: string) => void;
+  aperto: Spettacolo | null;
+  openTrailer: (spettacolo: Spettacolo) => void;
   closeTrailer: () => void;
 }
 
 const TrailerContext = createContext<TrailerContextType | undefined>(undefined);
 
 export function TrailerProvider({ children }: { children: React.ReactNode }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [videoId, setVideoId] = useState<string | null>(null);
-
-  const openTrailer = useCallback((id: string) => {
-    setVideoId(id);
-    setIsOpen(true);
-  }, []);
-
-  const closeTrailer = useCallback(() => {
-    setIsOpen(false);
-    // Delay clearing videoId to allow close animation to finish
-    setTimeout(() => setVideoId(null), 300);
-  }, []);
-
+  const [aperto, setAperto] = useState<Spettacolo | null>(null);
+  const closeTrailer = useCallback(() => setAperto(null), []);
   return (
-    <TrailerContext.Provider value={{ isOpen, videoId, openTrailer, closeTrailer }}>
+    <TrailerContext.Provider value={{ aperto, openTrailer: setAperto, closeTrailer }}>
       {children}
     </TrailerContext.Provider>
   );

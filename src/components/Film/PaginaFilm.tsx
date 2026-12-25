@@ -109,7 +109,7 @@ export default function PaginaFilm({ dati, sceltoId, avviso, dalLink }: {
   }, [aperta, apri]);
 
   // Telefono girato e trailer in fondo: solo il film, senza niente sopra.
-  const girato = useGirato(!!dati.trailer && !prenota);
+  const girato = useGirato(dati.trailers.length > 0 && !prenota);
   const [pieno, setPieno] = useState(false);
   const cinema = girato && pieno;
 
@@ -136,7 +136,7 @@ export default function PaginaFilm({ dati, sceltoId, avviso, dalLink }: {
               <Giorni film={film} giorni={giorni} sceltoId={id} onScegli={scegli} spento={spento} />
             </Apertura>
             <Racconto dati={dati} spento={spento} />
-            {(dati.trailer || dati.fondali.length > 0) && <section ref={finale} className={s.finale} aria-label={dati.trailer ? `Il trailer di ${film.title}` : film.title} />}
+            {(dati.trailers.length > 0 || dati.fondali.length > 0) && <section ref={finale} className={s.finale} aria-label={dati.trailers.length > 0 ? `Il trailer di ${film.title}` : film.title} />}
           </Fragment>
           <div className={s.velo} aria-hidden />
           <Link href="/" className={s.marchio} aria-label="Vestri Cinema, i film in sala" prefetch={false}>
