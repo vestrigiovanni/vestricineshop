@@ -115,7 +115,8 @@ function Parete({ slot, dati, now, prima, conFoto, accento, dopo, children }: Pr
         <div className={`${s.colonna} ${s.mezzo}`} data-colonna>
           {scena(4, s.senzaTelefono)}
           <div className={`${s.quadro} ${s.centro}`} data-centro>
-            {conFoto && <Image src={img(foto[0].path, 'w1280')} alt="" fill sizes="100vw" style={{ objectPosition: `${foto[0].x}% 50%` }} />}
+            {/* Subito, non quando si arriva: è quello che si vede finché il trailer non si accende, e con la rete lenta la parete restava vuota. */}
+            <Image src={img(foto[0].path, 'w1280')} alt="" fill sizes="100vw" loading="eager" fetchPriority="low" style={{ objectPosition: `${foto[0].x}% 50%` }} />
             <div className={s.video} data-video data-trailer={trailers.join(' ')} data-zoom={dati.ingrandisci.join(' ')} />
           </div>
           <div className={`${s.quadro} ${s.scheda}`} data-scheda>
