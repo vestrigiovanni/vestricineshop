@@ -292,3 +292,22 @@ export function uniche(citazioni, titoli = []) {
   // L'ordine del trailer, non quello delle sostituzioni.
   return citazioni.filter(c => viste.get(chiave(c.testo)) === c);
 }
+
+// ── Per la traduzione ───────────────────────────────────────────────────────
+
+/** Una frase tutta maiuscola in minuscolo, con l'iniziale: «UNA OBRA MAGNA» si traduce male. Le altre restano come sono. */
+export function minuscola(testo) {
+  return testo === testo.toUpperCase() ? testo.charAt(0) + testo.slice(1).toLowerCase() : testo;
+}
+
+/** Divide le frasi in gruppi di al massimo `max` caratteri, senza spezzarne nessuna e senza cambiare l'ordine. */
+export function aGruppi(frasi, max) {
+  const out = [];
+  let lungo = 0;
+  for (const f of frasi) {
+    if (!out.length || lungo + f.length + 1 > max) { out.push([]); lungo = 0; }
+    out[out.length - 1].push(f);
+    lungo += f.length + 1;
+  }
+  return out;
+}

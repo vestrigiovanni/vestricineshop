@@ -22,6 +22,7 @@ export async function POST(request: Request) {
   const citazioni = Array.isArray(b.citazioni)
     ? b.citazioni.slice(0, 30).map((c: Record<string, unknown>) => ({
       testo: testo(c.testo), fonte: testo(c.fonte, 120), critico: testo(c.critico, 120), fondale: testo(c.fondale, 300),
+      ...(testo(c.traduzione) ? { traduzione: testo(c.traduzione) } : {}),
     })).filter((c: { testo: string }) => c.testo)
     : undefined;
   const dati = {

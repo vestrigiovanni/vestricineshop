@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Clapperboard, Download, ExternalLink, Eye, EyeOff, GripVertical, Images, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   specialeAccendi, specialeCriticaChiedi, specialeCriticaStato, specialeDalDistributore, specialeDistributore, specialeElenco, specialeElimina,
-  specialeFotogrammi, specialeSalva, specialeSonda, type Candidato, type DalDistributore, type DatiSpeciale, type DistributoreDelFilm, type FilmInProgramma, type FotogrammiTmdb,
+  specialeFotogrammi, specialeSalva, specialeSonda, specialeTrailer, type Candidato, type DalDistributore, type DatiSpeciale, type DistributoreDelFilm, type FilmInProgramma, type FotogrammiTmdb, type TrailerTmdb,
 } from '@/actions/specialeActions';
 import type { SpecialeSalvata } from '@/services/speciali';
 import { periodo, type Citazione, type ConDate, type FotoDiScena, type Materiale, type Posto } from '@/components/Home/proiezioneSpeciale';
@@ -13,6 +13,7 @@ import Dialog from '@/components/cabina/Dialog';
 import { useToast } from '@/components/cabina/Toast';
 import { getTMDBImageUrl } from '@/services/tmdb.utils';
 import { SENZA_RISPOSTA } from '@/services/esito';
+import { extractYouTubeId } from '@/utils/youtubeUtils';
 import Trascina, { anteprima, trascinabile, type Caricata } from './Trascina';
 import type { Posto as PostoSito } from '@/services/stampa/formati';
 import Riquadro from './Riquadro';
@@ -29,6 +30,12 @@ import s from './Speciale.module.css';
 
 const POSTO_BANNER: Posto = { x: 25, y: 76, w: 50, h: 11, riquadro: true };
 const POSTO_LOCANDINA: Posto = { x: 20, y: 90, w: 60, h: 4, riquadro: false };
+
+/** «it» → «Italiano». */
+function nomeLingua(codice: string): string {
+  const n = new Intl.DisplayNames(['it'], { type: 'language' }).of(codice) ?? codice;
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
 
 function vuota(film?: FilmInProgramma): DatiSpeciale {
   return {
@@ -91,6 +98,10 @@ export default function SpecialeRoom() {
   const [cerco, setCerco] = useState(false);
   /** «Critica dal trailer»: il messaggio del Mac mentre lavora, null quando è fermo. */
   const [leggo, setLeggo] = useState<string | null>(null);
+  /** Da dove leggere la critica: i trailer del film su TMDB, quello scelto ('' = gli italiani) e il link incollato, che vince. */
+  const [trailer, setTrailer] = useState<TrailerTmdb[]>([]);
+  const [trailerScelto, setTrailerScelto] = useState('');
+  const [linkCritica, setLinkCritica] = useState('');
   const [paginaDist, setPaginaDist] = useState('');
   /** «Chi ha le foto?»: null finché non si apre; per ogni film la risposta, o l'errore. */
   const [candidati, setCandidati] = useState<Map<number, Candidato | { errore: string }> | null>(null);
@@ -114,6 +125,17 @@ export default function SpecialeRoom() {
     if (!tmdbId) return;
     let vivo = true;
     specialeFotogrammi(tmdbId).then(r => { if (vivo) setTmdb(r.ok ? r : null); }).catch(() => { if (vivo) setTmdb(null); });
+    return () => { vivo = false; };
+  }, [tmdbId]);
+
+  // I trailer da cui leggere la critica. Cambiato il film, la scelta di prima non vale più.
+  useEffect(() => {
+    setTrailer([]);
+    setTrailerScelto('');
+    setLinkCritica('');
+    if (!tmdbId) return;
+    let vivo = true;
+    specialeTrailer(tmdbId).then(r => { if (vivo && r.ok) setTrailer(r.trailer); }).catch(() => {});
     return () => { vivo = false; };
   }, [tmdbId]);
 
@@ -145,17 +167,20 @@ export default function SpecialeRoom() {
 
   /**
    * «Critica dal trailer»: segna la richiesta, apre vestricritica:// (l'app sul
-   * Mac scarica il trailer italiano e lo legge) e aspetta la risposta. Le
+   * Mac scarica i trailer italiani, o il video scelto, e li legge) e aspetta la risposta. Le
    * citazioni arrivano nella bozza come se fossero state trascinate: in fondo,
    * senza doppioni. Niente si salva finché Giovanni non preme «Salva».
    */
   async function criticaDalTrailer() {
     if (!bozza?.tmdbId) { errore('Prima scegli il film.'); return; }
     const id = bozza.tmdbId;
+    const link = linkCritica.trim();
+    const video = link ? extractYouTubeId(link) : trailerScelto;
+    if (video === null) { errore('Il link non è di un video YouTube. Controllalo, o svuota il campo per usare i trailer di TMDB.'); return; }
     const chiesta = await specialeCriticaChiedi(id).catch(() => ({ ok: false as const, errore: SENZA_RISPOSTA }));
     if (!chiesta.ok) { errore(chiesta.errore); return; }
     setLeggo('Apro «Critica dal trailer» sul Mac…');
-    window.location.href = `vestricritica://leggi?tmdb=${id}&sito=${encodeURIComponent(window.location.origin)}`;
+    window.location.href = `vestricritica://leggi?tmdb=${id}&sito=${encodeURIComponent(window.location.origin)}${video ? `&video=${video}` : ''}`;
     const inizio = Date.now();
     try {
       for (;;) {
@@ -400,7 +425,20 @@ export default function SpecialeRoom() {
             <Fotogrammi lista={tmdb?.fotogrammi ?? []} scelto={bozza.fondale} onScegli={p => cambia({ fondale: p })} />
           </Sezione>
 
-          <Sezione titolo="La critica" nota="Una frase per schermata, sul suo fotogramma. «Critica dal trailer» legge le citazioni dal trailer italiano su TMDB, con critico e testata. Oppure trascina le immagini qui sotto: una citazione per immagine, poi scrivi frase e testata. L’ordine si cambia trascinando le schede.">
+          <Sezione titolo="La critica" nota="Una frase per schermata, sul suo fotogramma. «Critica dal trailer» legge le citazioni, con critico e testata, dai trailer italiani su TMDB, da un altro trailer o da un link YouTube: restano nella lingua del video, e sotto in piccolo il sito mette la traduzione italiana. Oppure trascina le immagini qui sotto: una citazione per immagine, poi scrivi frase e testata. L’ordine si cambia trascinando le schede.">
+            <div className={s.riga2}>
+              <label className={stanza.field}>
+                <span>Trailer su TMDB</span>
+                <select className={s.select} value={trailerScelto} onChange={e => setTrailerScelto(e.target.value)} disabled={leggo !== null || !!linkCritica.trim()}>
+                  <option value="">Automatico: i trailer italiani</option>
+                  {trailer.map(t => <option key={t.key} value={t.key}>{nomeLingua(t.lingua)} · {t.nome}</option>)}
+                </select>
+              </label>
+              <label className={stanza.field}>
+                <span>Oppure un link YouTube (vince sulla scelta accanto)</span>
+                <input value={linkCritica} onChange={e => setLinkCritica(e.target.value)} disabled={leggo !== null} placeholder="https://www.youtube.com/watch?v=…" />
+              </label>
+            </div>
             <div className={s.leggiTrailer}>
               <Button variant="fill" onClick={criticaDalTrailer} disabled={leggo !== null || !bozza.tmdbId}>
                 {leggo !== null ? <><Loader2 size={16} className={s.gira} /> {leggo}</> : <><Clapperboard size={16} /> Critica dal trailer</>}
@@ -418,6 +456,7 @@ export default function SpecialeRoom() {
                     onCaricate={([x]) => cit(i, { fondale: x.src })} onErrore={errore} />
                   <div className={s.citazioneTesto}>
                     <textarea value={c.testo} placeholder="La frase, senza virgolette" rows={3} onChange={e => cit(i, { testo: e.target.value })} />
+                    <input value={c.traduzione ?? ''} placeholder="La traduzione italiana, se la frase è in un’altra lingua" onChange={e => cit(i, { traduzione: e.target.value })} />
                     <input value={c.fonte} placeholder="La testata (Variety, Roger Ebert…)" onChange={e => cit(i, { fonte: e.target.value })} />
                     <input value={c.critico ?? ''} placeholder="Il critico (facoltativo)" onChange={e => cit(i, { critico: e.target.value })} />
                     <Fotogrammi lista={tmdb?.fotogrammi ?? []} scelto={c.fondale} onScegli={p => cit(i, { fondale: p })} piccola />

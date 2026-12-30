@@ -164,6 +164,15 @@
   text-transform: uppercase;
   text-wrap: balance;
 }
+/* La traduzione italiana di una frase straniera: si legge, ma non compete con l'originale. */
+.traduzione {
+  position: relative;
+  z-index: 1;
+  margin: clamp(14px, 1.4vw, 22px) auto 0;
+  max-width: 38ch;
+  font: 500 clamp(16px, 1.5vw, 24px)/1.3 var(--v-font);
+  text-wrap: balance;
+}
 .fonte {
   position: relative;
   z-index: 1;

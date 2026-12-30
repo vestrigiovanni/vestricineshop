@@ -80,7 +80,7 @@ export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; no
       {speciale.citazioni.map(c => {
         const logo = c.fonte ? logoTestata(c.fonte) : null;
         return (
-          <Critica key={`${c.fonte}-${c.testo}`} className={s.citazione} testo={c.testo}
+          <Critica key={`${c.fonte}-${c.testo}`} className={s.citazione} testo={c.testo} traduzione={c.traduzione}
             fondale={<Image src={immagine(c.fondale, 'original')} alt="" fill sizes="100vw" className={s.fondale} />}
             // Come nel trailer: «NOME, testata»; la testata col suo logo ufficiale, se l'abbiamo.
             firma={<>

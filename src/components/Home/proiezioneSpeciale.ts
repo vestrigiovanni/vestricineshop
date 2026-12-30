@@ -19,6 +19,8 @@ export interface Citazione {
   fondale: string;
   /** Chi l'ha scritta, se il trailer lo dice ("Sean Fennessey"). */
   critico?: string;
+  /** La frase in italiano, se `testo` è in un'altra lingua: il sito la scrive in piccolo sotto. */
+  traduzione?: string;
 }
 
 /** Un'immagine del materiale del distributore, in `public/`. */

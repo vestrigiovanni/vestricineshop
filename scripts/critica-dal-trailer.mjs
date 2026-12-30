@@ -3,7 +3,10 @@
  * CRITICA DAL TRAILER (25 novembre 2026)
  *
  * Riempie «La critica» della proiezione speciale leggendo il trailer italiano:
- *   1. chiede a TMDB il trailer italiano del film (YouTube);
+ *   1. chiede a TMDB il trailer italiano del film (YouTube), oppure prende il
+ *      video scelto nella scheda: un altro trailer di TMDB o un link incollato.
+ *      Di un video scelto riconosce la lingua: la critica resta in quella, con
+ *      accanto la traduzione italiana (MyMemory, gratis e senza chiave);
  *   2. lo scarica con yt-dlp (servono i cookie di Firefox: da un server
  *      YouTube rifiuta, per questo gira sul Mac e non su Vercel);
  *   3. ne prende quattro fotogrammi al secondo e li legge con Vision di macOS;
@@ -17,13 +20,13 @@
  *      nella bozza come se fossero state trascinate.
  *
  * Lo fa partire il tasto «Critica dal trailer» della stanza Speciale, che apre
- * l'indirizzo vestricritica://leggi?tmdb=…&sito=… : lo riceve l'app
+ * l'indirizzo vestricritica://leggi?tmdb=…&sito=…[&video=…] : lo riceve l'app
  * «Critica dal trailer» (scripts/critica/installa.sh) e lancia questo file.
  *
  * A mano:
  *   node scripts/critica-dal-trailer.mjs 1401459            → manda a vestricinema.com
  *   node scripts/critica-dal-trailer.mjs 1401459 --prova    → niente invio: scrive in tmp/critica-<id>/
- *   --video <chiave YouTube>  un trailer diverso da quello di TMDB
+ *   --video <chiave YouTube>  un video scelto, in qualunque lingua (al posto dei trailer italiani)
  *   --sito <origine>          es. http://localhost:3000
  *
  * VARIABILI (.env.local): TMDB_API_KEY, CATALOG_SYNC_SECRET (lo stesso del sito).
@@ -36,7 +39,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { accenta, citazioneDi, conAccento, gruppi, piuVotato, chiave, sporgenza, uniche } from './critica/leggi.mjs';
+import { accenta, aGruppi, citazioneDi, conAccento, gruppi, frase as frasePulita, minuscola, piuVotato, chiave, sporgenza, uniche } from './critica/leggi.mjs';
 
 const run = promisify(execFile);
 const QUI = path.dirname(fileURLToPath(import.meta.url));
@@ -71,10 +74,12 @@ function argomenti(argv) {
       const u = new URL(argv[++i] ?? '');
       a.tmdbId = Number(u.searchParams.get('tmdb'));
       if (u.searchParams.get('sito')) a.sito = u.searchParams.get('sito');
+      a.video = u.searchParams.get('video') ?? '';
     } else if (/^\d+$/.test(x)) a.tmdbId = Number(x);
   }
   a.sito = a.sito.replace(/\/+$/, '');
   if (!Number.isInteger(a.tmdbId) || a.tmdbId <= 0) throw new Error('Manca il numero TMDB del film.');
+  if (a.video && !/^[\w-]{11}$/.test(a.video)) throw new Error('Il video YouTube indicato non è valido.');
   if (!a.prova && !SITI.test(a.sito)) throw new Error(`Sito non ammesso: ${a.sito}`);
   return a;
 }
@@ -140,16 +145,24 @@ async function trailerItaliani(tmdbId) {
   return [...new Map(v.map(x => [x.key, { key: x.key, nome: x.name }])).values()].slice(0, 3);
 }
 
-/** I titoli del film (per scartare il cartello col titolo) e le sue foto ufficiali senza scritte, le più grandi prima. */
+/** Il video scelto a mano, col titolo che ha su YouTube. */
+async function videoScelto(key) {
+  const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${key}`)}`).catch(() => null);
+  const j = r?.ok ? await r.json().catch(() => null) : null;
+  return { key, nome: j?.title || 'il video scelto', scelto: true };
+}
+
+/** I titoli del film, in tutte le lingue (per scartare il cartello col titolo) e le sue foto ufficiali senza scritte, le più grandi prima. */
 async function datiFilm(tmdbId) {
   const k = process.env.TMDB_API_KEY;
-  const r = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${k}&language=it-IT&append_to_response=images&include_image_language=null`).catch(() => null);
+  const r = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${k}&language=it-IT&append_to_response=images,translations&include_image_language=null`).catch(() => null);
   const j = r?.ok ? await r.json() : {};
   const foto = (j.images?.backdrops ?? [])
     .filter(b => b.iso_639_1 == null && b.width >= 1920)
     .sort((x, y) => y.width - x.width || y.vote_average - x.vote_average)
     .map(b => b.file_path);
-  return { titoli: [j.title, j.original_title].filter(Boolean), foto };
+  const tradotti = (j.translations?.translations ?? []).map(t => t.data?.title);
+  return { titoli: [j.title, j.original_title, ...tradotti].filter(Boolean), foto };
 }
 
 async function scarica(key, dir) {
@@ -165,6 +178,38 @@ async function scarica(key, dir) {
   return path.join(dir, f);
 }
 
+/**
+ * Le frasi in italiano, nello stesso ordine; '' dove non è riuscita (rete,
+ * limite del giorno): la citazione arriva lo stesso, e la si scrive nella scheda.
+ *
+ * Si mandano insieme, una per riga: una parola sola MyMemory la cerca fra
+ * vecchi sottotitoli («Monumental» → «Estadio Monumental», «Imponente» →
+ * «Fantastico!»). Per lo stesso motivo si prende solo la voce «MT!», quella
+ * tradotta davvero, e una frase da sola si manda due volte.
+ */
+async function traduci(frasi, lingua) {
+  const out = [];
+  for (const gruppo of aGruppi(frasi.map(minuscola), 220)) {
+    const righe = gruppo.length > 1 ? gruppo : [gruppo[0], gruppo[0]];
+    try {
+      const q = new URLSearchParams({ q: righe.join('\n'), langpair: `${lingua.slice(0, 2)}|it`, mt: '1' });
+      const r = await fetch(`https://api.mymemory.translated.net/get?${q}`, { signal: AbortSignal.timeout(20000) });
+      const j = await r.json();
+      if (Number(j.responseStatus) !== 200) throw new Error(j.responseDetails || `risposta ${j.responseStatus}`);
+      const tradotte = (j.matches ?? []).find(m => m['created-by'] === 'MT!')?.translation?.trim().split(/\s*\n\s*/) ?? [];
+      if (tradotte.length !== righe.length) throw new Error('le righe tradotte non tornano');
+      out.push(...gruppo.map((f, i) => {
+        const t = frasePulita([tradotte[i]]);
+        return /[.…]$/.test(f) ? t : t.replace(/\.$/, '');
+      }));
+    } catch (e) {
+      console.error(`Traduzione non riuscita: ${e instanceof Error ? e.message : e}`);
+      out.push(...gruppo.map(() => ''));
+    }
+  }
+  return out;
+}
+
 // ── Fotogrammi e lettura ─────────────────────────────────────────────────────
 
 /** Il lettore Vision, compilato la prima volta (e quando cambia il sorgente). */
@@ -175,13 +220,31 @@ async function lettore() {
   return bin;
 }
 
-async function leggi(bin, files) {
+/** Le lingue del trailer italiano: le stesse che il lettore usa se non gli si dice niente. */
+const ITALIANO = 'it-IT,en-US';
+
+async function leggi(bin, files, lingue = ITALIANO) {
   const righe = [];
   for (let i = 0; i < files.length; i += 120) {
-    const { stdout } = await run(bin, files.slice(i, i + 120), { maxBuffer: 1 << 28 });
+    const { stdout } = await run(bin, ['--lingue', lingue, ...files.slice(i, i + 120)], { maxBuffer: 1 << 28 });
     righe.push(...stdout.trim().split('\n').filter(Boolean).map(l => JSON.parse(l)));
   }
   return righe;
+}
+
+/**
+ * La lingua di un video scelto a mano («fr-FR»). Si legge un fotogramma al
+ * secondo lasciando che Vision riconosca la lingua da sé, e la si chiede al
+ * testo delle citazioni (se non ce ne sono, a tutte le scritte). Saperla prima
+ * serve: con le lingue sbagliate Vision «corregge» le parole in italiano.
+ */
+async function linguaDi(bin, files) {
+  const letti = await leggi(bin, files.filter((_, i) => i % FPS === 0), 'auto');
+  const frasi = letti.map(j => citazioneDi(j.r)?.testo).filter(Boolean);
+  const testi = frasi.length ? frasi : letti.flatMap(j => j.r.map(r => r.t));
+  const testo = [...new Set(testi)].join('. ').toLowerCase().slice(0, 5000);
+  if (!testo) return 'it-IT';
+  return (await run(bin, ['--riconosci', testo])).stdout.trim() || 'it-IT';
 }
 
 /** Le bande nere fisse, se il trailer le ha: si tolgono dagli sfondi. */
@@ -275,7 +338,11 @@ async function leggiTrailer(a, tr, dir, bin) {
   fs.mkdirSync(cartella);
   await run('ffmpeg', ['-v', 'error', '-i', video, '-vf', `fps=${FPS},scale=960:-2`, '-q:v', '3', path.join(cartella, '%05d.jpg')]);
   const files = fs.readdirSync(cartella).filter(n => n.endsWith('.jpg')).sort().map(n => path.join(cartella, n));
-  const letti = (await leggi(bin, files)).map(j => ({ i: Number(path.basename(j.f, '.jpg')), righe: j.r, f: j.f }));
+  const lingua = tr.scelto ? await linguaDi(bin, files) : 'it-IT';
+  const italiano = lingua === 'it-IT';
+  const lingue = italiano ? ITALIANO : [...new Set([lingua, 'en-US'])].join(',');
+  if (tr.scelto) console.log(`«${tr.nome}»: lingua ${lingua}`);
+  const letti = (await leggi(bin, files, lingue)).map(j => ({ i: Number(path.basename(j.f, '.jpg')), righe: j.r, f: j.f }));
   const perIndice = new Map(letti.map(x => [x.i, x]));
   const gg = gruppi(letti);
   if (!gg.length) return { citazioni: [] };
@@ -300,7 +367,7 @@ async function leggiTrailer(a, tr, dir, bin) {
     // può perdere un pezzo: vince la frase letta più volte, a parità la più lunga.
     const grandi = [];
     for (const [k, x] of migliori.entries()) grandi.push(await fotogramma(video, x.i, crop, path.join(qui, `cit-${n}-${k}.jpg`)));
-    const riletture = (await leggi(bin, grandi)).map((r, k) => ({ c: citazioneDi(r.r), file: grandi[k], x: migliori[k] })).filter(r => r.c);
+    const riletture = (await leggi(bin, grandi, lingue)).map((r, k) => ({ c: citazioneDi(r.r), file: grandi[k], x: migliori[k] })).filter(r => r.c);
     const voto = new Map();
     for (const r of riletture) voto.set(chiave(r.c.testo), (voto.get(chiave(r.c.testo)) ?? 0) + 1);
     riletture.sort((p, q) => (voto.get(chiave(q.c.testo)) - voto.get(chiave(p.c.testo))) || (q.c.testo.length - p.c.testo.length));
@@ -316,8 +383,10 @@ async function leggiTrailer(a, tr, dir, bin) {
     const fonte = piuVotato(conPiena && piena.fonte ? [piena.fonte, piena.fonte, ...voti] : voti);
     const critico = piuVotato(conPiena && piena.critico ? [piena.critico, ...g.interi.map(x => x.critico)] : g.interi.map(x => x.critico));
     // La È: Vision legge la E e perde l'accento staccato; lo si cerca nei pixel.
-    const accenti = conPiena ? await accentiDi(grande, piena.righe).catch(() => []) : [];
-    const frase = accenta(conPiena ? piena.testo : testo, accenti);
+    // Solo in italiano: «E» in portoghese è una parola, e «NE» in francese non è «NÉ».
+    const accenti = italiano && conPiena ? await accentiDi(grande, piena.righe).catch(() => []) : [];
+    const letta = conPiena ? piena.testo : testo;
+    const frase = italiano ? accenta(letta, accenti) : letta;
 
     // Lo sfondo: la scena pulita prima della citazione (fino a 5 secondi), se no quella dopo.
     // Solo se è nitida: le scene mosse o sfocate, ingrandite a tutto schermo, si vedono.
@@ -340,7 +409,7 @@ async function leggiTrailer(a, tr, dir, bin) {
       if (await nitidezza(f) >= NITIDO) { sfondo = c.i; fileSfondo = f; break; }
     }
     if (sfondo != null) usati.push(sfondo);
-    citazioni.push({ testo: frase, fonte, critico, fileSfondo, schermata: grande });
+    citazioni.push({ testo: frase, lingua, fonte, critico, fileSfondo, schermata: grande });
     console.log(`«${tr.nome}» ${n + 1}. “${frase}” — ${critico ? `${critico}, ` : ''}${fonte || '(testata non letta)'}  [${((scelto.i - 1) / FPS).toFixed(1)} s, sfondo ${sfondo != null ? `${((sfondo - 1) / FPS).toFixed(1)} s` : 'nessuno nitido'}]`);
   }
   return { citazioni };
@@ -353,9 +422,9 @@ async function principale() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `critica-${a.tmdbId}-`));
   if (a.prova) fs.mkdirSync(path.join(RADICE, 'tmp', `critica-${a.tmdbId}`), { recursive: true });
   try {
-    await stato(a, { stato: 'lavoro', messaggio: 'Cerco i trailer italiani su TMDB…' });
+    await stato(a, { stato: 'lavoro', messaggio: a.video ? 'Apro il video scelto…' : 'Cerco i trailer italiani su TMDB…' });
     const [trailer, film] = await Promise.all([
-      a.video ? [{ key: a.video, nome: a.video }] : trailerItaliani(a.tmdbId),
+      a.video ? videoScelto(a.video).then(v => [v]) : trailerItaliani(a.tmdbId),
       datiFilm(a.tmdbId),
     ]);
     avvisa(`Leggo ${trailer.length > 1 ? `${trailer.length} trailer` : `«${trailer[0].nome}»`}`);
@@ -374,11 +443,15 @@ async function principale() {
       }
     }
     const tenute = uniche(lette.map(c => ({ ...c, fondale: c.fileSfondo ?? '' })), film.titoli);
-    if (!tenute.length) throw new Error('Nei trailer italiani non ho trovato citazioni della critica.');
+    if (!tenute.length) throw new Error(a.video ? `In «${trailer[0].nome}» non ho trovato citazioni della critica.` : 'Nei trailer italiani non ho trovato citazioni della critica.');
 
     // Gli sfondi: il fotogramma nitido del trailer, se no una foto ufficiale di TMDB senza scritte (mai la stessa due volte).
     const libere = [...film.foto];
     const citazioni = [];
+    // Le citazioni straniere vengono tutte dal video scelto, quindi da una lingua sola.
+    const straniera = tenute[0].lingua !== 'it-IT';
+    const traduzioni = straniera ? await traduci(tenute.map(c => c.testo), tenute[0].lingua) : [];
+    const senza = traduzioni.filter(t => !t).length;
     for (const [n, c] of tenute.entries()) {
       let fondale = '';
       if (c.fileSfondo) {
@@ -393,11 +466,12 @@ async function principale() {
         }
       }
       if (a.prova) await carica(a, c.schermata, `schermata-${n + 1}.jpg`);
-      citazioni.push({ testo: c.testo, fonte: c.fonte, critico: c.critico, fondale });
-      console.log(`${n + 1}. “${c.testo}” — ${c.critico ? `${c.critico}, ` : ''}${c.fonte || '(testata non letta)'}  [sfondo ${c.fileSfondo ? 'dal trailer' : fondale ? 'TMDB' : 'nessuno'}]`);
+      const traduzione = traduzioni[n] ?? '';
+      citazioni.push({ testo: c.testo, fonte: c.fonte, critico: c.critico, fondale, ...(traduzione ? { traduzione } : {}) });
+      console.log(`${n + 1}. “${c.testo}” — ${c.critico ? `${c.critico}, ` : ''}${c.fonte || '(testata non letta)'}${traduzione ? ` = “${traduzione}”` : ''}  [sfondo ${c.fileSfondo ? 'dal trailer' : fondale ? 'TMDB' : 'nessuno'}]`);
     }
 
-    await stato(a, { stato: 'fatto', messaggio: `${citazioni.length} citazioni dai trailer.`, citazioni });
+    await stato(a, { stato: 'fatto', messaggio: `${citazioni.length} citazioni ${a.video ? `da «${trailer[0].nome}»` : 'dai trailer'}.${senza ? ` ${senza} senza traduzione: scrivila tu.` : ''}`, citazioni });
     if (a.prova) fs.writeFileSync(path.join(RADICE, 'tmp', `critica-${a.tmdbId}`, 'citazioni.json'), JSON.stringify({ citazioni }, null, 2));
     avvisa(`${citazioni.length} citazioni pronte nella scheda.`);
   } catch (e) {

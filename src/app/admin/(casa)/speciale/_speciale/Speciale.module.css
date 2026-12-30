@@ -11,6 +11,7 @@
 }
 .citazioneTesto textarea { padding: 8px 10px; resize: vertical; line-height: 1.4; }
 .select:focus, .inputPiccolo:focus, .citazioneTesto input:focus, .citazioneTesto textarea:focus { outline: none; border-color: var(--c-amber); }
+.select:disabled { opacity: 0.5; }
 .spunta { display: inline-flex; gap: 8px; align-items: center; min-height: 38px; font-size: 13.5px; cursor: pointer; }
 .spunta input { accent-color: var(--c-amber); width: 16px; height: 16px; }
 .date { margin: 0; font-size: 13px; color: var(--c-dim); }

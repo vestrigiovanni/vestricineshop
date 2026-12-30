@@ -84,7 +84,7 @@ export async function specialeSalva(d: DatiSpeciale): Promise<Esito<{ id: string
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.inizio)) throw new Spiegato('Il primo giorno va scritto come AAAA-MM-GG.');
     if (!pulito(d.fondale)) throw new Spiegato('Manca il fotogramma della pagina d’apertura.');
     const citazioni = (d.citazioni || [])
-      .map(c => ({ testo: pulito(c.testo), fonte: pulito(c.fonte), fondale: pulito(c.fondale), ...(pulito(c.critico) ? { critico: pulito(c.critico) } : {}) }))
+      .map(c => ({ testo: pulito(c.testo), fonte: pulito(c.fonte), fondale: pulito(c.fondale), ...(pulito(c.critico) ? { critico: pulito(c.critico) } : {}), ...(pulito(c.traduzione) ? { traduzione: pulito(c.traduzione) } : {}) }))
       .filter(c => c.testo && c.fondale);
     const dati = {
       tmdbId: d.tmdbId,
@@ -151,6 +151,38 @@ export async function specialeFotogrammi(tmdbId: number): Promise<Esito<Fotogram
       .filter((c: { job: string }) => c.job === 'Director')
       .map((c: { name: string }) => c.name);
     return { fotogrammi, loghiCase, regia };
+  });
+}
+
+export interface TrailerTmdb {
+  /** La chiave YouTube. */
+  key: string;
+  nome: string;
+  /** Il codice della lingua: «it», «en»… */
+  lingua: string;
+}
+
+/** Le lingue dei trailer da proporre: quelle con l'alfabeto latino, le sole in cui il Mac riconosce le citazioni. */
+const LINGUE_TRAILER = ['it', 'en', 'fr', 'es', 'de', 'pt', 'nl', 'sv', 'da', 'no', 'pl'];
+
+/** I trailer del film su TMDB, per scegliere da quale leggere la critica: prima gli italiani, poi gli inglesi, i più recenti in cima. */
+export async function specialeTrailer(tmdbId: number): Promise<Esito<{ trailer: TrailerTmdb[] }>> {
+  return esito('Leggere i trailer da TMDB', async () => {
+    await soloGestionale();
+    if (!Number.isInteger(tmdbId) || tmdbId <= 0) throw new Spiegato('Prima scegli il film.');
+    const chiave = process.env.TMDB_API_KEY;
+    if (!chiave) return { trailer: [] };
+    const r = await fetch(
+      `https://api.themoviedb.org/3/movie/${tmdbId}/videos?api_key=${chiave}&include_video_language=${LINGUE_TRAILER.join(',')}`,
+      { cache: 'no-store', signal: AbortSignal.timeout(15000) },
+    ).then(x => (x.ok ? x.json() : null)).catch(() => null);
+    type Video = { key: string; name: string; site: string; type: string; iso_639_1: string; published_at?: string };
+    const posto = (v: Video) => LINGUE_TRAILER.indexOf(v.iso_639_1);
+    const trailer = ((r?.results || []) as Video[])
+      .filter(v => v.site === 'YouTube' && /^(Trailer|Teaser)$/.test(v.type) && posto(v) >= 0)
+      .sort((a, b) => posto(a) - posto(b) || b.type.localeCompare(a.type) || String(b.published_at).localeCompare(String(a.published_at)))
+      .map(v => ({ key: v.key, nome: v.name, lingua: v.iso_639_1 }));
+    return { trailer };
   });
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accenta, citazioneDi, conAccento, gruppi, piuVotato, senzaFirma, sporgenza, testata, uniche } from './leggi.mjs';
+import { accenta, aGruppi, citazioneDi, conAccento, gruppi, minuscola, piuVotato, senzaFirma, sporgenza, testata, uniche } from './leggi.mjs';
 
 // Righe come le restituisce Vision (y dall'alto), prese dal trailer italiano di Fjord.
 const riga = (t, y, h = 0.05) => ({ t, x: 0.3, y, w: 0.4, h, c: 1 });
@@ -114,5 +114,21 @@ describe('uniche', () => {
       ['LO SPETTATORE RESTA IPNOTIZZATO', 'b.jpg'],
       ['BENTORNATO WENDERS', ''],
     ]);
+  });
+});
+
+describe('citazioni in altre lingue', () => {
+  it('legge le virgolette francesi', () => {
+    expect(citazioneDi([riga('« Un film magistral »', 0.4), riga('LE MONDE', 0.47, 0.03)]))
+      .toMatchObject({ testo: 'Un film magistral', fonte: 'Le Monde' });
+  });
+  it('abbassa solo le frasi tutte maiuscole', () => {
+    expect(minuscola('ARROLLADORA, UNA OBRA MAGNA')).toBe('Arrolladora, una obra magna');
+    expect(minuscola('El mejor Almodóvar')).toBe('El mejor Almodóvar');
+  });
+  it('fa gruppi senza perdere frasi né ordine', () => {
+    expect(aGruppi(['aaaa', 'bbbb', 'cccc'], 10)).toEqual([['aaaa', 'bbbb'], ['cccc']]);
+    expect(aGruppi(['una frase più lunga del limite', 'b'], 10)).toEqual([['una frase più lunga del limite'], ['b']]);
+    expect(aGruppi([], 10)).toEqual([]);
   });
 });

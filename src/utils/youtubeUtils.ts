@@ -10,7 +10,7 @@ export function extractYouTubeId(urlOrId: string): string | null {
   }
 
   // Regex for different YouTube URL formats
-  const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
+  const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts|live)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
   const match = urlOrId.match(regex);
   
   return match ? match[1] : null;

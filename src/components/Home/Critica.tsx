@@ -18,8 +18,10 @@ import s from './Speciale.module.css';
  * Nel modo leggero (`data-leggero`) le parole restano accese e sfuma solo la
  * frase intera; con «riduci movimento» non si muove niente.
  */
-export function Critica({ testo, firma, className, fondale }: {
+export function Critica({ testo, traduzione, firma, className, fondale }: {
   testo: string;
+  /** In italiano, quando la frase è in un'altra lingua: in piccolo, fra la frase e la firma. */
+  traduzione?: string;
   firma: ReactNode;
   className: string;
   fondale: ReactNode;
@@ -48,6 +50,11 @@ export function Critica({ testo, firma, className, fondale }: {
           ))}
         </p>
       </motion.blockquote>
+      {traduzione && (
+        <motion.p className={s.traduzione} style={fermo ? undefined : { opacity: firmaOpacita, y: firmaSale }}>
+          “{traduzione}”
+        </motion.p>
+      )}
       <motion.figcaption className={s.fonte} style={fermo ? undefined : { opacity: firmaOpacita, y: firmaSale }}>
         {firma}
       </motion.figcaption>
