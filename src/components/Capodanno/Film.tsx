@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import { Play } from 'lucide-react';
 import { useTrailer } from '@/context/TrailerContext';
-import { immagine } from '../Home/shared';
 import Numero from './Numero';
 import { EPOCHE, LUCERNARIO, TITOLI } from './notte';
 import s from './Capodanno.module.css';
@@ -18,8 +17,8 @@ export default function Film({ trailers }: { trailers: string[] }) {
   return (
     <section className={s.film} data-tinta="#050308" aria-labelledby="perche">
       <div className={s.lucernario}>
-        <Image src={immagine(LUCERNARIO)} alt="Un fotogramma del film: un uomo sotto un grande lucernario tondo, sfondato, con la neve che entra" fill sizes="(max-width: 860px) 94vw, 56vw" />
-        {trailers.length > 0 && <button type="button" onClick={() => openTrailer({ chiavi: trailers, titolo: 'La bola negra', foto: immagine(LUCERNARIO) })}>
+        <Image src={LUCERNARIO} alt="Un fotogramma del film: un uomo sotto un grande lucernario tondo, sfondato, con la neve che entra" fill sizes="(max-width: 860px) 94vw, 56vw" />
+        {trailers.length > 0 && <button type="button" onClick={() => openTrailer({ chiavi: trailers, titolo: 'La bola negra', foto: LUCERNARIO })}>
           <Play size={34} fill="currentColor" strokeWidth={0} aria-hidden />Guarda il trailer
         </button>}
       </div>
@@ -31,7 +30,7 @@ export default function Film({ trailers }: { trailers: string[] }) {
       <ol className={s.epoche}>
         {EPOCHE.map(e => (
           <li key={e.anno}>
-            <div className={s.tondo}><Image src={immagine(e.foto)} alt={e.alt} fill sizes="(max-width: 860px) 78vw, 30vw" style={{ objectPosition: e.centro }} /></div>
+            <div className={s.tondo}><Image src={e.foto} alt={e.alt} fill sizes="(max-width: 860px) 78vw, 30vw" style={{ objectPosition: e.centro }} /></div>
             <h3><Numero n={e.anno} palla="palla-notte-p" /></h3>
             <p>{e.testo}</p>
           </li>

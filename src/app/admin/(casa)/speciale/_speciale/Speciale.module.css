@@ -128,8 +128,17 @@
   border: 1px solid var(--c-line); border-radius: var(--c-radius-lg); background: var(--c-bg-raised);
 }
 
+/* La notte di Capodanno, da rivedere: la copertina e i suoi momenti. */
+.notte { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: center; }
+.notte img { display: block; width: 100%; height: auto; border-radius: var(--c-radius); }
+.momenti { margin-top: 12px; }
+.momenti a { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--c-line); color: inherit; text-decoration: none; }
+.momenti time { font-family: var(--c-font-mono); font-size: 12.5px; line-height: 1.6; color: var(--c-amber); }
+.momenti small { display: block; font-size: 12.5px; color: var(--c-dim); }
+.momenti a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
 @media (max-width: 760px) {
-  .riga3, .riga2, .casa, .citazione, .foto { grid-template-columns: 1fr; }
+  .riga3, .riga2, .casa, .citazione, .foto, .notte { grid-template-columns: 1fr; }
 }
 
 /* «Riempi dal distributore». */

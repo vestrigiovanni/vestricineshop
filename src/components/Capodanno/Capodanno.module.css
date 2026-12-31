@@ -170,6 +170,7 @@
 .dopo { position: relative; z-index: 6; background: var(--rosa); padding: 9svh var(--pad) 14svh; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; }
 .duemila { display: flex; grid-column: 1 / -1; font-size: calc((100vw - 2 * var(--pad)) / 2.82); line-height: 0; }
 .sala { grid-column: 1 / 8; margin-top: 12svh; }
+.sala h2 { scroll-margin-top: 14svh; }
 .sala > p { margin-top: 1em; max-width: 44ch; }
 .poltrone { display: flex; gap: clamp(10px, 1.6vw, 28px); margin: 1.6em 0 1.8em !important; }
 .poltrone li { flex: 0 1 200px; }

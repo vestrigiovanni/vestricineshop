@@ -25,9 +25,12 @@ interface Posto { available?: boolean; blocked?: unknown; orderposition?: unknow
 const libero = (p: Posto) => p.available !== false && !p.blocked && p.orderposition == null && p.cartposition == null;
 
 export interface DatiCapodanno {
-  /** L'istante del server (o l'ora di prova), così l'HTML e il browser partono uguali. */
+  /** L'istante del server (o l'ora scelta dal gestionale), così l'HTML e il browser partono uguali. */
   server: number;
+  /** L'ora di quella notte scelta dal gestionale. */
   prova: number | null;
+  /** La notte è passata e la si rivede dal gestionale: tutto com'era, ma non si prenota più. */
+  ricordo: boolean;
   trailers: string[];
   scelte: ShowChoice[];
   altre: { id: number; quando: string; link: string }[];
@@ -44,7 +47,7 @@ export interface DatiCapodanno {
  * della Puerta del Sol, passa la mezzanotte e copre tutto. I colori sono quelli
  * del film: acqua il 2026, rosa il 2027, nero la sala.
  */
-export default function Capodanno({ server, prova, trailers, scelte, altre, fondale, linkFilm }: DatiCapodanno) {
+export default function Capodanno({ server, prova, ricordo, trailers, scelte, altre, fondale, linkFilm }: DatiCapodanno) {
   const root = useRef<HTMLDivElement>(null), fermo = useRef(false);
   const meno = useMenoMovimento();
   useLeggero(root);
@@ -60,7 +63,10 @@ export default function Capodanno({ server, prova, trailers, scelte, altre, fond
   const libere = poltrone.filter(p => p === true).length, saputo = poltrone.every(p => p !== null);
   const esaurito = saputo && libere === 0, aperta = inTempo && !esaurito;
 
-  const apri = useCallback(() => { fermo.current = true; setPrenota(true); }, []);
+  const apri = useCallback(() => {
+    if (ricordo) return document.getElementById('poltrone')?.scrollIntoView();
+    fermo.current = true; setPrenota(true);
+  }, [ricordo]);
   const chiudi = useCallback(() => { setPrenota(false); void mutate(); }, [mutate]);
   // Il pannello rimette lo scorrimento dov'era quando si chiude: la regia riparte dopo.
   useEffect(() => { if (!prenota) { const t = setTimeout(() => { fermo.current = false; window.dispatchEvent(new Event('scroll')); }, 60); return () => clearTimeout(t); } }, [prenota]);
@@ -89,7 +95,7 @@ export default function Capodanno({ server, prova, trailers, scelte, altre, fond
     return () => { oss.disconnect(); ossBanco.disconnect(); html.style.backgroundColor = era; document.body.style.backgroundColor = corpo; };
   }, [fase]);
 
-  if (svanita || (fase === 'sparita' && server >= SPARISCE)) return <Scomparsa link={linkFilm} />;
+  if (svanita || (fase === 'sparita' && server >= SPARISCE)) return <Scomparsa link={linkFilm} altre={altre.length > 0} />;
 
   const nuovo = fase === 'nuovo' || fase === 'dopo';
   return (
@@ -113,7 +119,7 @@ export default function Capodanno({ server, prova, trailers, scelte, altre, fond
       </Viaggio>
       <Film trailers={trailers} />
       <Rintocchi meno={meno} fermo={fermo} />
-      <Dopo server={server} poltrone={poltrone} aperta={aperta} esaurito={esaurito} onPrenota={apri} altre={altre} />
+      <Dopo server={server} poltrone={poltrone} aperta={aperta} esaurito={esaurito} ricordo={ricordo} onPrenota={apri} altre={altre} />
 
       {aperta && <button type="button" className={s.pillola} data-su={banco && !prenota ? '' : undefined} tabIndex={banco ? 0 : -1} onClick={apri}><span>Stanotte alle 21:50</span><b>Prenota</b></button>}
 

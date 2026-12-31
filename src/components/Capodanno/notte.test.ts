@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import anno from './anno.json';
 import {
-  CHIUDE, DURATA, FINE, INIZIO, MEZZANOTTE, RINTOCCHI, SPARISCE, TAPPE,
-  fase, filmDelGiorno, giornoSotto, leggiGiorno, lungoLaNotte, manca, mancaDetto, mezzanotte, minuto, nomeGiorno, oraDiProva, posto,
+  CHIUDE, DURATA, FINE, INIZIO, MEZZANOTTE, MOMENTI, RINTOCCHI, SPARISCE, TAPPE,
+  fase, filmDelGiorno, giornoSotto, leggiGiorno, lungoLaNotte, manca, mancaDetto, mezzanotte, minuto, nomeGiorno, oraDiProva, oraPer, posto,
 } from './notte';
 
 const alle = (t: string, g = '2026-12-31') => Date.parse(`${g}T${t}+01:00`);
@@ -87,5 +87,32 @@ describe('il 2026 del cinema', () => {
     expect(giornoSotto(0, -1)).toBe(364);
     expect(giornoSotto(posto(100).x, posto(100).y)).toBe(100);
     expect(giornoSotto(2, 0)).toBe(-1);
+  });
+});
+
+describe('chi può vederla', () => {
+  const ieri = alle('23:59:20'), marzo = Date.parse('2027-03-14T18:00:00+01:00'), stasera = alle('18:00');
+
+  it('un visitatore vede solo l’ora vera, qualunque cosa scriva nell’indirizzo', () => {
+    expect(oraPer('23:59:20', false, stasera)).toEqual({ prova: null, server: stasera, ricordo: false });
+    expect(oraPer('23:59:20', false, SPARISCE)).toEqual({ prova: null, server: SPARISCE, ricordo: false });
+    expect(fase(oraPer('23:59:20', false, marzo).server)).toBe('sparita');
+    expect(fase(oraPer(undefined, false, marzo).server)).toBe('sparita');
+  });
+
+  it('dal gestionale si rivede a ogni ora di quella notte, anche dopo mesi', () => {
+    expect(oraPer('23:59:20', true, marzo)).toEqual({ prova: ieri, server: ieri, ricordo: true });
+    // Prima che scompaia è un’anteprima: si prenota ancora.
+    expect(oraPer('23:59:20', true, stasera)).toEqual({ prova: ieri, server: ieri, ricordo: false });
+    // Senza un’ora nell’indirizzo anche Giovanni vede quello che vedono tutti.
+    expect(fase(oraPer(undefined, true, marzo).server)).toBe('sparita');
+    expect(fase(oraPer('boh', true, marzo).server)).toBe('sparita');
+  });
+
+  it('i momenti da rivedere coprono tutta la notte', () => {
+    expect(MOMENTI.map(m => fase(oraDiProva(m.ora)!))).toEqual(['prima', 'film', 'film', 'nuovo', 'dopo']);
+    // Mezzanotte si apre con la palla ancora in alto, e la scomparsa quando manca pochissimo.
+    expect(MEZZANOTTE - oraDiProva(MOMENTI[2].ora)!).toBeLessThan(60_000);
+    expect(SPARISCE - oraDiProva(MOMENTI[4].ora)!).toBeLessThan(60_000);
   });
 });

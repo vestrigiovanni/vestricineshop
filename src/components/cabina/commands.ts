@@ -4,7 +4,7 @@ import type { Command } from './commandIndex';
 import { ROOMS, type RoomKey } from './rooms';
 
 /** Le azioni che ⌘K sa eseguire da qualunque stanza. Chi le esegue è CommandPalette. */
-export type ActionId = 'azione:svuota-cache' | 'azione:display' | 'azione:sito' | 'azione:esci' | 'azione:riempi' | 'azione:pretix' | 'azione:checkin';
+export type ActionId = 'azione:svuota-cache' | 'azione:display' | 'azione:sito' | 'azione:esci' | 'azione:riempi' | 'azione:pretix' | 'azione:checkin' | 'azione:capodanno';
 
 export function roomCommandId(key: RoomKey): string {
   return `stanza:${key}`;
@@ -55,6 +55,14 @@ export const ADMIN_COMMANDS: Command[] = [
     hint: 'Pretix, in una scheda nuova',
     keywords: ['check-in', 'ingresso', 'qr', 'controllo biglietti'],
     href: 'https://pretix.eu/control/event/vestri/npkez/webcheckin/',
+  },
+  {
+    id: 'azione:capodanno',
+    label: 'Rivedi la notte di Capodanno',
+    kind: 'azione',
+    hint: 'La pagina scomparsa del 31 dicembre 2026',
+    keywords: ['bola negra', '2026', '2027', 'mezzanotte', 'evento'],
+    href: '/admin/speciale#capodanno',
   },
   {
     id: 'azione:sito',

@@ -17,8 +17,8 @@ export type Poltrona = boolean | null;
  * bianca libera, palla nera presa), la notte ora per ora con la palla ferma
  * sull'ora vera, e il conto alla rovescia con cui la pagina se ne va.
  */
-export default function Dopo({ server, poltrone, aperta, esaurito, onPrenota, altre }: {
-  server: number; poltrone: Poltrona[]; /** Si può ancora prenotare. */ aperta: boolean; esaurito: boolean; onPrenota: () => void; altre: { id: number; quando: string; link: string }[];
+export default function Dopo({ server, poltrone, aperta, esaurito, ricordo, onPrenota, altre }: {
+  server: number; poltrone: Poltrona[]; /** Si può ancora prenotare. */ aperta: boolean; esaurito: boolean; ricordo: boolean; onPrenota: () => void; altre: { id: number; quando: string; link: string }[];
 }) {
   const qui = useOrologio(o => Math.round(lungoLaNotte(o) * 200) / 200, server);
   const libere = poltrone.filter(p => p === true).length, saputo = poltrone.every(p => p !== null);
@@ -32,16 +32,17 @@ export default function Dopo({ server, poltrone, aperta, esaurito, onPrenota, al
           <ul className={s.poltrone}>
             {poltrone.map((libera, i) => (
               <li key={i}>
-                <button type="button" onClick={onPrenota} disabled={!aperta || libera === false} aria-label={`Poltrona ${i + 1}${libera === false ? ', presa' : aperta ? ', libera: prenota' : ''}`}>
+                <button type="button" onClick={onPrenota} disabled={!aperta || ricordo || libera === false} aria-label={`Poltrona ${i + 1}${libera === false ? ', presa' : aperta && !ricordo ? ', libera: prenota' : ''}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- già della misura giusta */}
-                  <img src={`/capodanno/${libera === false || !aperta ? 'palla-rosa' : 'palla-bianca'}.webp`} width={420} height={420} loading="lazy" alt="" draggable={false} data-attesa={libera === null ? '' : undefined} />
+                  <img src={`/capodanno/${libera === false || !aperta ? 'palla-rosa' : 'palla-bianca'}.webp`} width={420} height={420} loading="lazy" alt="" draggable={false} data-attesa={libera === null && !ricordo ? '' : undefined} />
                 </button>
               </li>
             ))}
           </ul>
-          {aperta && <button type="button" className={s.prenota} onClick={onPrenota}>{saputo && libere === 1 ? 'Prenota l’ultima poltrona' : 'Prenota la tua poltrona'}</button>}
+          {aperta && !ricordo && <button type="button" className={s.prenota} onClick={onPrenota}>{saputo && libere === 1 ? 'Prenota l’ultima poltrona' : 'Prenota la tua poltrona'}</button>}
+          {aperta && ricordo && <p className={s.chiuso}>Quella notte è passata: da qui non si prenota più.</p>}
           {altre.length > 0 && (
-            <p className={s.altre}>{aperta ? 'Se stanotte non puoi, il film torna ' : 'Il film torna '}
+            <p className={s.altre}>{!aperta ? 'Il film torna ' : ricordo ? 'Il film tornava ' : 'Se stanotte non puoi, il film torna '}
               {altre.map((a, i) => <span key={a.id}>{i > 0 && (i === altre.length - 1 ? ' e ' : ', ')}<Link href={a.link} prefetch={false}>{a.quando}</Link></span>)}.
             </p>
           )}

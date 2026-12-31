@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import NotteDiCapodanno from './_speciale/NotteDiCapodanno';
 import SpecialeRoom from './_speciale/SpecialeRoom';
 
 export const metadata: Metadata = { title: 'Speciale' };
@@ -7,5 +8,10 @@ export const metadata: Metadata = { title: 'Speciale' };
 export const maxDuration = 120;
 
 export default function SpecialePage() {
-  return <SpecialeRoom />;
+  return (
+    <>
+      <SpecialeRoom />
+      <NotteDiCapodanno />
+    </>
+  );
 }
