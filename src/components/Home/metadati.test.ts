@@ -38,6 +38,8 @@ describe('le parole dei metadati', () => {
     expect(sala(show({ roomName: 'SALA 1' }))).toBe('Sala 1');
     expect(sala(show({ roomName: 'Sala Fellini' }))).toBe('Sala Fellini');
     expect(sala(show({ roomName: "CA' GRANDA" }))).toBe("Sala Ca' Granda");
+    // Il numero davanti è un codice interno.
+    expect(sala(show({ roomName: '24 SALA AGOSTINO FOSSATI' }))).toBe('Sala Agostino Fossati');
   });
 
   it('"Sala" da sola è il segnaposto della pagina: non si mostra', () => {

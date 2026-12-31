@@ -81,7 +81,8 @@ export const quando = (s: Show, now: Date) => `${giornoDi(s.date, now)} alle ${o
  * manca: da solo non dice niente, e allora non si mostra.
  */
 export function sala(s: Show): string {
-  const nome = pulito(s.roomName).replace(/\s+/g, ' ');
+  // Il numero davanti ("24 SALA AGOSTINO FOSSATI") è un codice interno.
+  const nome = pulito(s.roomName).replace(/\s+/g, ' ').replace(/^\d+ (?=sala\b)/i, '');
   if (!nome || /^sala$/i.test(nome)) return '';
   const scritto = nome === nome.toUpperCase()
     ? nome.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (_, prima, lettera) => prima + lettera.toUpperCase())
