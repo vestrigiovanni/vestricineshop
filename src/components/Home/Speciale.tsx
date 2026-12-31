@@ -2,9 +2,11 @@
 
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useTrailer } from '@/context/TrailerContext';
 import { trailersOf } from './programma';
-import { sala } from './metadati';
+import { CAPODANNO } from '@/utils/linkFilm';
+import { quando as quandoShow, sala } from './metadati';
 import type { SpecialeInSala } from './proiezioneSpeciale';
 import { useStanze, varDi } from './Luce';
 import { Posti } from './Dati';
@@ -34,11 +36,13 @@ import s from './Speciale.module.css';
 export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; now: Date }) {
   const { openTrailer } = useTrailer();
   const { stanze } = useStanze();
-  const { speciale, movie, show, orari } = dati;
+  const { speciale, movie, show, quando } = dati;
   const trailers = trailersOf(movie);
   const dove = sala(show);
-  // "ogni giorno alle 16:00 e alle 21:00": gli orari, non le date.
-  const quando = orari.length ? `ogni giorno alle ${orari.join(' e alle ')}` : '';
+  // La notte di Capodanno è una sera sola: si dice quella, non la rassegna.
+  const notte = show.id === CAPODANNO.spettacolo;
+  // Cominciato il film, lo spettacolo esce dal programma: fino all'una alla sua pagina si arriva da qui.
+  const inCorso = +now >= CAPODANNO.comincia && +now < CAPODANNO.sparisce;
 
   return (
     <section className={s.speciale} data-atto="speciale" style={varDi(stanze[movie.id])} data-luce={movie.id} data-film-ancora={movie.id}
@@ -66,13 +70,14 @@ export default function Speciale({ dati, now }: { dati: SpecialeInSala<Film>; no
               ? <FilmLogo film={movie} className={s.logoTitolo} subito taglia="original" sizes="(max-width: 860px) 86vw, 760px" />
               : movie.title}
           </h2>
-          <p className={s.evento}>Proiezione speciale</p>
-          <p className={s.dove}>{dati.periodo}</p>
-          {(dove || quando) && <p className={s.orari}>{[dove, quando].filter(Boolean).join(', ')}</p>}
+          <p className={s.evento}>{notte ? 'Notte di Capodanno' : 'Proiezione speciale'}</p>
+          <p className={s.dove}>{notte ? quandoShow(show, now) : dati.periodo}</p>
+          {(dove || quando) && <p className={s.orari}>{[dove, notte ? 'finisce alle 00:29' : quando].filter(Boolean).join(', ')}</p>}
           <div className={s.azioni}>
             <Prenota show={show} film={movie} now={now} />
             {!show.isSoldOut && <Posti show={show} sempre />}
             {trailers.length > 0 && <button type="button" className={base.prenotaLink} onClick={() => openTrailer({ chiavi: trailers, titolo: movie.title, foto: immagine(speciale.fondale) })}>Guarda il trailer</button>}
+            {inCorso && <Link href={CAPODANNO.indirizzo} prefetch={false} className={base.prenotaLink}>Guarda la notte di Capodanno</Link>}
           </div>
         </div>
       </div>

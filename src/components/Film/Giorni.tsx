@@ -88,14 +88,16 @@ function Sale({ come = 'div', spento, className, id, children }: { come?: 'div' 
 
 function Orario({ film, show, scelto, onScegli }: { film: Film; show: Show; scelto: boolean; onScegli: (s: Show) => void }) {
   const posti = postiLiberi(show), anni = eta(film), sub = sottotitoli(show);
+  const link = linkFilm(film, show.id);
   const clic = (e: MouseEvent) => {
-    // Con ⌘, Ctrl o Maiusc resta un link: si apre in un'altra scheda.
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // Con ⌘, Ctrl o Maiusc resta un link: si apre in un'altra scheda. E una sera
+    // con una pagina tutta sua si apre lì.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !link.startsWith('/film/')) return;
     e.preventDefault();
     onScegli(show);
   };
   return (
-    <a href={linkFilm(film, show.id)} className={s.orario} onClick={clic} aria-current={scelto ? 'true' : undefined} data-stato={posti.stato} draggable={false}>
+    <a href={link} className={s.orario} onClick={clic} aria-current={scelto ? 'true' : undefined} data-stato={posti.stato} draggable={false}>
       {scelto && <motion.span aria-hidden layoutId="proiezione-scelta" className={s.anello} transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
       <time dateTime={show.date} className={s.ora}>{ora(show)}</time>
       <span className={s.specifiche}>

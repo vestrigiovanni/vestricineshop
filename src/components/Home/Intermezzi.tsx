@@ -28,10 +28,7 @@ import s from './Intermezzi.module.css';
 type Props = { dati: SpecialeInSala<Film>; now: Date };
 
 /** "Sala A24, ogni giorno alle 16:00 e alle 21:00". */
-function doveQuando({ show, orari }: SpecialeInSala<Film>): string {
-  const quando = orari.length ? `ogni giorno alle ${orari.join(' e alle ')}` : '';
-  return [sala(show), quando].filter(Boolean).join(', ');
-}
+const doveQuando = ({ show, quando }: SpecialeInSala<Film>) => [sala(show), quando].filter(Boolean).join(', ');
 
 /** Le date del cinema, dove il distributore aveva le sue. */
 function DateDelCinema({ posto, dati, classe }: { posto?: Posto; dati: SpecialeInSala<Film>; classe: string }) {

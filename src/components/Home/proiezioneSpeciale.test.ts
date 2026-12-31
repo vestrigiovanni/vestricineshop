@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SPECIALI, periodo, specialeInSala } from './proiezioneSpeciale';
+import { CAPODANNO } from '@/utils/linkFilm';
+import { SPECIALI, periodo, quandoSiVede, senzaCapodanno, specialeInSala } from './proiezioneSpeciale';
 
 const film = (id: number, date: string[], esauriti: string[] = []) => ({
   id,
@@ -54,5 +55,34 @@ describe('periodo', () => {
   it('i dati veri del 25 novembre', () => {
     const r = specialeInSala([{ id: SPECIALI[0].tmdbId, title: 'x', subevents: [{ id: 1, date: '2026-11-25T15:00:00.000Z' }, { id: 2, date: fine }] }], new Date('2026-11-25T09:00:00.000Z'));
     expect(r?.periodo).toBe("Dal 25 novembre all'8 dicembre");
+  });
+});
+
+describe('quandoSiVede', () => {
+  it('«ogni giorno» solo se è vero: stessi orari, tutti i giorni', () => {
+    const tre = ['25', '26', '27'].flatMap(g => [`2026-11-${g}T15:00:00.000Z`, `2026-11-${g}T20:00:00.000Z`]);
+    expect(quandoSiVede(tre)).toBe('ogni giorno alle 16:00 e alle 21:00');
+    // Il primo giorno, col primo spettacolo già passato: gli altri giorni restano uguali.
+    expect(quandoSiVede(tre.slice(1))).toBe('ogni giorno alle 16:00 e alle 21:00');
+  });
+  it('se cambiano, le date una per una', () => {
+    expect(quandoSiVede(['2027-01-01T12:00:00.000Z', '2027-01-03T09:00:00.000Z'])).toBe('venerdì 1 gennaio alle 13:00 e domenica 3 gennaio alle 10:00');
+    // Stesso orario ma con un giorno in mezzo senza film: non è ogni giorno.
+    expect(quandoSiVede(['2027-01-01T12:00:00.000Z', '2027-01-03T12:00:00.000Z'])).toBe('venerdì 1 gennaio alle 13:00 e domenica 3 gennaio alle 13:00');
+    expect(quandoSiVede(['2027-01-01T12:00:00.000Z'])).toBe('venerdì 1 gennaio alle 13:00');
+  });
+  it('tante date tutte diverse non si elencano', () => {
+    expect(quandoSiVede(['01T12', '02T13', '03T14', '04T15', '05T16'].map(d => `2027-01-${d}:00:00.000Z`))).toBe('orari diversi giorno per giorno');
+  });
+});
+
+describe('la notte di Capodanno', () => {
+  it('apre la home, ma le altre date della rassegna si annunciano senza di lei', () => {
+    const adesso = new Date('2026-12-31T15:00:00.000Z');
+    const f = { id: SPECIALI[0].tmdbId, title: 'x', subevents: [{ id: CAPODANNO.spettacolo, date: '2026-12-31T20:50:00.000Z' }, { id: 1, date: '2027-01-01T12:00:00.000Z' }, { id: 2, date: '2027-01-03T09:00:00.000Z' }] };
+    expect(specialeInSala([f], adesso)?.show.id).toBe(CAPODANNO.spettacolo);
+    const altre = specialeInSala(senzaCapodanno([f]), adesso);
+    expect(altre?.show.id).toBe(1);
+    expect(altre?.quando).toBe('venerdì 1 gennaio alle 13:00 e domenica 3 gennaio alle 10:00');
   });
 });

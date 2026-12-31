@@ -1,6 +1,7 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { it } from 'date-fns/locale';
-import { CINEMA_TIMEZONE, formatShowTime, toCinemaDayKey } from '@/utils/cinemaDate';
+import { CINEMA_TIMEZONE, formatShowDayLong, formatShowTime, toCinemaDayKey } from '@/utils/cinemaDate';
+import { CAPODANNO } from '@/utils/linkFilm';
 import type { HomeMovie } from './programma';
 
 /**
@@ -125,6 +126,8 @@ export interface SpecialeInSala<M extends HomeMovie> {
   show: M["subevents"][number];
   /** Gli orari dei suoi spettacoli, senza doppioni ("16:00", "21:00"). */
   orari: string[];
+  /** Gli stessi, detti a parole: "ogni giorno alle 16:00 e alle 21:00", o le date una per una. */
+  quando: string;
   /** Le date del cinema: "Dal 25 novembre all'8 dicembre", poi "Fino all'8 dicembre". */
   periodo: string;
 }
@@ -153,6 +156,26 @@ export function periodo(inizio: string, ultimo: string, now: Date): string {
   return `${maiuscola(con('da', da))} ${con('a', fine)}`;
 }
 
+/**
+ * Quando si vede il film: "ogni giorno alle 16:00 e alle 21:00" solo se è vero
+ * per tutti i giorni, altrimenti le date una per una. Le date sono in ordine, e
+ * il primo giorno può essere già a metà: quello non fa testo.
+ */
+export function quandoSiVede(date: string[]): string {
+  const giorni = new Map<string, string[]>();
+  for (const d of date) giorni.set(toCinemaDayKey(d), [...(giorni.get(toCinemaDayKey(d)) ?? []), formatShowTime(d)]);
+  const [primo, ...altri] = [...giorni.values()], chiavi = [...giorni.keys()];
+  const diFila = (Date.parse(chiavi[chiavi.length - 1]) - Date.parse(chiavi[0])) / 86400_000 === chiavi.length - 1;
+  if (altri.length && diFila && altri.every(o => o.join() === altri[0].join()) && primo.every(o => altri[0].includes(o))) return `ogni giorno alle ${altri[0].join(' e alle ')}`;
+  if (date.length > 4) return 'orari diversi giorno per giorno';
+  const righe = date.map(d => `${formatShowDayLong(d).toLowerCase()} alle ${formatShowTime(d)}`);
+  return [righe.slice(0, -1).join(', '), righe[righe.length - 1]].filter(Boolean).join(' e ');
+}
+
+/** Gli stessi film senza la notte di Capodanno, che ha una pagina sua: serve a chi annuncia le altre date. */
+export const senzaCapodanno = <M extends HomeMovie>(movies: M[]): M[] =>
+  movies.map(m => (m.subevents.some(s => s.id === CAPODANNO.spettacolo) ? { ...m, subevents: m.subevents.filter(s => s.id !== CAPODANNO.spettacolo) } : m));
+
 const maiuscola = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** La proiezione speciale in programma adesso, se c'è: quella col primo spettacolo più vicino. */
@@ -167,7 +190,7 @@ export function specialeInSala<M extends HomeMovie>(movies: M[], now: Date, elen
     const show = futuri.find(s => !s.isSoldOut) || futuri[0];
     // In ora di Roma: le date arrivano in UTC.
     const orari = [...new Set(futuri.map(s => formatShowTime(s.date)))].sort();
-    return [{ speciale, movie, show, orari, periodo: periodo(speciale.inizio, futuri[futuri.length - 1].date, now) }];
+    return [{ speciale, movie, show, orari, quando: quandoSiVede(futuri.map(s => s.date)), periodo: periodo(speciale.inizio, futuri[futuri.length - 1].date, now) }];
   });
   trovati.sort((a, b) => a.show.date.localeCompare(b.show.date));
   return trovati[0] || null;

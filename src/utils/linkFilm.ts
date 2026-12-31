@@ -33,8 +33,20 @@ export function slugFilm({ id, title }: FilmDaLinkare): string {
   return titolo ? `${titolo}-${id}` : String(id);
 }
 
+/**
+ * La notte di Capodanno 2026 ha una pagina tutta sua: finché c'è, il link di
+ * quella proiezione porta lì. All'una scompare, e il link torna quello di tutte.
+ */
+export const CAPODANNO = {
+  spettacolo: 5328086,
+  indirizzo: '/capodanno',
+  comincia: Date.parse('2026-12-31T21:50:00+01:00'),
+  sparisce: Date.parse('2027-01-01T01:00:00+01:00'),
+};
+
 /** L'indirizzo della pagina del film, o di una sua proiezione. */
-export function linkFilm(film: FilmDaLinkare, spettacolo?: number | null): string {
+export function linkFilm(film: FilmDaLinkare, spettacolo?: number | null, adesso = Date.now()): string {
+  if (spettacolo === CAPODANNO.spettacolo && adesso < CAPODANNO.sparisce) return CAPODANNO.indirizzo;
   const base = `/film/${slugFilm(film)}`;
   return spettacolo ? `${base}/${spettacolo}` : base;
 }

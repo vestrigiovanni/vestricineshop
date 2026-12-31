@@ -1,0 +1,298 @@
+/* La notte di Capodanno 2026. I colori sono quelli dei manifesti del film:
+ * acqua il 2026, rosa il 2027, nero la sala. Si muovono solo transform,
+ * opacity e il cerchio che copre lo schermo. */
+.notte, .scomparsa {
+  --acqua: #cff2ea; --rosa: #f1a39e; --ink: #17131a; --nero: #050308; --buio: #12343f; --neve: #eaf6f3; --oro: #f3c98b;
+  --pad: clamp(16px, 3.4vw, 60px);
+  --carta: var(--acqua);
+  font-family: var(--font-capodanno), 'Helvetica Neue', Arial, sans-serif;
+  font-size: clamp(16px, 1.05vw + 4px, 20px); line-height: 1.5; letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.notte {
+  /* La prima schermata si regge su tre numeri: quanto è alta una cifra, dov'è il centro della palla, quanto è larga la scritta. */
+  --barra: 68px;
+  --e: min(calc((100vw - 2 * var(--pad)) / 2.76), 55svh);
+  --D: calc(var(--e) * 0.84);
+  --x0: calc(var(--pad) + var(--e) * 1.071);
+  --y0: calc(var(--barra) + var(--e) * 0.5);
+  --W: calc((100vw - var(--x0)) / 0.92);
+  position: relative; background: var(--nero);
+}
+.notte[data-anno='2027'] { --carta: var(--rosa); }
+.notte :is(h1, h2, h3, p, ol, ul, dl, dd) { margin: 0; padding: 0; }
+.notte :is(ol, ul) { list-style: none; }
+.notte h2 { font-weight: 700; font-stretch: 118%; letter-spacing: -0.025em; line-height: 1.04; text-wrap: balance; }
+.notte :focus-visible, .scomparsa :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+.notte button { font: inherit; color: inherit; letter-spacing: inherit; }
+
+/* ── I numeri dipinti ── */
+.numero { display: inline-flex; align-items: center; gap: 0.035em; height: 1em; line-height: 0; vertical-align: middle; user-select: none; -webkit-user-select: none; }
+.numero img { flex: none; display: block; max-width: none; }
+.cifra { height: 1em; width: auto; }
+.zero { height: 0.84em; width: 0.84em; }
+.zero[data-vuoto] { visibility: hidden; }
+.palline { display: flex; flex-direction: column; gap: 0.15em; padding: 0 0.045em; }
+.palline img { width: 0.15em; height: 0.15em; }
+
+.prenota {
+  display: inline-block; padding: 0.82em 1.7em 0.86em; border-radius: 999px; background: var(--ink); color: var(--acqua) !important;
+  font-weight: 700 !important; font-stretch: 112%; transition: transform 160ms ease-out;
+}
+.prenota:active, .pillola:active { transform: scale(0.97); }
+
+/* ── La prima schermata ── */
+.barra { position: absolute; inset: 0 0 auto; z-index: 6; height: var(--barra); padding: 0 var(--pad); display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: clamp(13px, 0.6vw + 8px, 16px); line-height: 1.25; }
+.barra a { font-weight: 750; font-stretch: 116%; padding: 10px 0; }
+.barra p { text-align: right; }
+.contoPiccolo { font-variant-numeric: tabular-nums; font-weight: 700; display: inline-block; min-width: 4.2em; text-align: left; }
+
+.viaggio { position: relative; }
+.binario { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.sede { position: absolute; left: calc(var(--x0) - var(--D) / 2); top: calc(var(--y0) - var(--D) / 2); width: var(--D); height: var(--D); }
+.palla { position: relative; left: calc(var(--x0) - var(--D) / 2); top: calc(var(--y0) - var(--D) / 2); width: var(--D); height: var(--D); }
+.viaggio[data-viva] .palla { position: sticky; will-change: transform; }
+/* La sede la tiene in cima al binario: da ferma e in viaggio parte dallo stesso punto. */
+.viaggio[data-viva] .binario { padding-top: calc(var(--y0) - var(--D) / 2); }
+.viaggio[data-viva] .palla { left: auto; margin-left: calc(var(--x0) - var(--D) / 2); }
+.palla img { display: block; width: 100%; height: 100%; }
+
+.apertura { position: relative; height: 100svh; min-height: max(560px, calc(var(--barra) + var(--e) + 220px)); background: var(--carta); overflow: clip; }
+.cifre { position: absolute; left: var(--pad); top: var(--barra); font-size: var(--e); display: flex; line-height: 0; }
+.titolo { position: absolute; left: calc(var(--x0) - var(--W) * 0.0794); bottom: max(20px, 3.2svh); width: var(--W); }
+.scritta { display: block; width: 100%; height: auto; overflow: visible; }
+.asta { position: absolute; left: calc(var(--x0) - var(--W) * 0.0044); top: calc(var(--y0) - var(--W) * 0.02); bottom: calc(max(20px, 3.2svh) + var(--W) * 0.2685); width: calc(var(--W) * 0.0088); background: var(--ink); }
+.occhiello { position: absolute; left: calc(var(--x0) - var(--W) * 0.0585); top: calc(var(--y0) - var(--W) * 0.1145); width: calc(var(--W) * 0.08); height: auto; color: var(--ink); }
+.info { position: absolute; left: var(--pad); bottom: max(24px, 4svh); width: calc(var(--x0) - var(--W) * 0.0794 - var(--pad) - 12px); min-width: 250px; max-width: 420px; }
+.info h2 { font-size: 1.7em; margin-bottom: 0.4em; }
+.info > p { max-width: 30ch; }
+.info > div { margin-top: 1.1em; }
+.chiuso { font-weight: 700; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .palla img { animation: cade 1s cubic-bezier(0.55, 0, 0.75, 1) both; }
+  .asta { transform-origin: top; animation: cala 0.55s 0.62s cubic-bezier(0.3, 0, 0.2, 1) both; }
+  .titolo { animation: scrive 1.35s 1.08s cubic-bezier(0.45, 0, 0.3, 1) both; }
+}
+@keyframes cade { 0% { transform: translateY(-110svh); } 58% { transform: none; animation-timing-function: ease-out; } 74% { transform: translateY(-5.5%); animation-timing-function: ease-in; } 88% { transform: none; animation-timing-function: ease-out; } 94% { transform: translateY(-1%); animation-timing-function: ease-in; } }
+@keyframes cala { from { transform: scaleY(0); } }
+@keyframes scrive { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+
+/* ── L'anno in 365 punti ── */
+.anno { position: relative; height: 330svh; background: var(--acqua); }
+.palco { position: sticky; top: 0; height: 100svh; overflow: clip; --R: min(41svh, 27vw); }
+.palco h2 { position: absolute; left: var(--pad); top: max(40px, 9svh); width: min(38vw, 560px); font-size: clamp(22px, 2.3vw, 38px); }
+.disco { position: absolute; right: calc(var(--pad) + 1.5vw); top: calc(53svh - var(--R)); width: calc(2 * var(--R)); height: calc(2 * var(--R)); touch-action: pan-y; }
+.disco canvas { display: block; width: 100%; height: 100%; }
+.ultima { position: absolute; width: 14%; height: 14%; left: 43%; top: -9%; pointer-events: none; }
+.giorno { position: absolute; left: var(--pad); bottom: max(36px, 7svh); width: min(42vw, 620px); height: min(56svh, 460px); }
+.conto { display: flex; align-items: flex-end; gap: 0.6em; font-weight: 600; }
+.conto .numero { font-size: min(19svh, 12vw); }
+.conto > span:last-child { padding-bottom: 0.5em; }
+.data { margin-top: 0.7em !important; font-weight: 700; font-stretch: 112%; font-size: 1.35em; letter-spacing: -0.015em; }
+.data small { margin-left: 0.7em; font-size: 0.74em; font-weight: 500; font-stretch: 100%; letter-spacing: 0; white-space: nowrap; }
+.giorno ul { margin-top: 0.4em; line-height: 1.42; }
+.giorno li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.giorno li > span { display: inline-block; min-width: 3.2em; font-variant-numeric: tabular-nums; }
+.ultimaFrase { margin-top: 0.7em !important; font-weight: 700; }
+
+/* ── I 159 minuti del film: l'asta, e il confine fra i due anni ── */
+.passaggio { --min: 1.5svh; --x: calc(var(--pad) + 12vw); --sopra: 34svh; --diametro: clamp(70px, 9.2vw, 150px); position: relative; height: calc(var(--sopra) + 159 * var(--min) + 46svh); overflow: clip;
+  background: linear-gradient(var(--acqua) calc(var(--sopra) + 130 * var(--min)), var(--rosa) 0); }
+.passaggio > [style], .frase > span { position: absolute; top: calc(var(--sopra) + var(--m) * var(--min)); }
+.filo { position: absolute; left: calc(var(--x) - 3px); width: 6px; top: var(--sopra); height: calc(159 * var(--min)); background: var(--ink); }
+.tacca { left: calc(var(--x) + 3px); padding-left: 26px; font-size: 0.82em; font-weight: 600; line-height: 1; transform: translateY(-50%); font-variant-numeric: tabular-nums; }
+.tacca::before { content: ''; position: absolute; left: 0; top: 50%; width: 16px; height: 2px; margin-top: -1px; background: var(--ink); }
+.lungo { position: absolute; left: 0; width: calc(var(--x) - var(--diametro) / 2 - 16px); top: calc(var(--sopra) - var(--diametro) / 2); height: calc(159 * var(--min) + var(--diametro)); }
+.fermata { --alto: 46svh; position: sticky; top: calc(var(--alto) - var(--diametro) / 2); height: var(--diametro); display: flex; flex-direction: column; align-items: flex-end; justify-content: center; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.fermata b { font-size: 1.5em; font-weight: 700; font-stretch: 112%; }
+.battuta { left: calc(var(--x) + 26vw); right: var(--pad); font-weight: 600; transform: translateY(-50%); }
+.battuta[data-mezza] { transform: none; margin-top: 1.1em; left: calc(var(--x) + 39vw); max-width: 23ch; text-wrap: balance; font-size: 1.35em; line-height: 1.25; }
+.battuta[data-fine] { left: calc(var(--x) + 62vw); max-width: 15ch; line-height: 1.25; }
+.passaggio .frase { font-size: clamp(38px, 7.6vw, 150px); line-height: 1; letter-spacing: -0.04em; }
+.frase > span { left: calc(var(--x) + 8vw); right: var(--pad); }
+.frase .numero { font-size: 1.75em; margin-top: 0.08em; }
+.nota { left: calc(var(--x) + 26vw); right: var(--pad); max-width: 30ch; font-size: clamp(20px, 2vw, 34px); line-height: 1.28; font-weight: 500; letter-spacing: -0.015em; }
+.mezzanotte { left: calc(var(--x) - var(--diametro) / 2); transform: translateY(-50%); font-size: calc(var(--diametro) / 0.84); }
+.mezzanotte .numero { display: flex; }
+
+.inghiotte { position: relative; height: 160svh; background: var(--rosa); }
+.buio { position: sticky; top: 0; height: 100svh; background: var(--nero); visibility: hidden; }
+
+/* ── Il film ── */
+.film { position: relative; z-index: 6; margin-top: -4svh; padding: 7svh var(--pad) 18svh; background: var(--nero); color: var(--neve); display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; }
+.lucernario { grid-column: 6 / -1; grid-row: 1; justify-self: end; position: relative; width: min(100%, 86svh); aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.lucernario img { object-fit: cover; object-position: 54.3% 50%; }
+.lucernario button { position: absolute; inset: 0; margin: auto; width: 42%; height: 42%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5em; color: var(--ink) !important; font-weight: 700 !important; font-stretch: 112%; font-size: clamp(17px, 1.7vw, 28px) !important; line-height: 1.1; }
+.perche { grid-column: 1 / 6; grid-row: 1; align-self: center; }
+.perche h2, .rintocchi h2, .sala h2, .ore h2 { font-size: clamp(34px, 4.6vw, 84px); }
+.perche p { margin-top: 1.1em; max-width: 44ch; }
+.epoche { grid-column: 1 / -1; margin-top: 20svh !important; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 3.4vw, 64px); }
+.tondo { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.tondo img { object-fit: cover; }
+.epoche h3 { font-size: clamp(80px, 9.6vw, 190px); line-height: 1; margin-top: -0.52em; position: relative; }
+.epoche p { margin-top: 0.7em; max-width: 34ch; }
+.titoli { grid-column: 1 / -1; margin-top: 18svh !important; display: grid; gap: 0.42em; font-size: clamp(16px, 1.35vw, 24px); }
+.titoli div { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4em; }
+.titoli dt { text-align: right; opacity: 0.66; }
+.titoli dd { font-weight: 600; max-width: 30ch; }
+
+/* ── Dodici rintocchi ── */
+.rintocchi { position: relative; z-index: 6; background: var(--buio); color: var(--neve); }
+.mare { position: relative; background: var(--nero); }
+.mare picture { display: block; position: relative; }
+.mare picture::after { content: ''; position: absolute; inset: auto 0 0; height: 46%; background: linear-gradient(rgba(18, 52, 63, 0), rgba(18, 52, 63, 0.28) 45%, rgba(18, 52, 63, 0.76) 78%, var(--buio)); }
+.mare img { display: block; width: 100%; height: auto; min-height: 100svh; object-fit: cover; }
+.mare > div { position: absolute; left: var(--pad); right: var(--pad); bottom: 8svh; }
+.mare h2 { max-width: 15ch; }
+.campana, .comandi button { margin-top: 1.3em; padding: 0.7em 1.35em; border-radius: 999px; box-shadow: inset 0 0 0 2px currentColor; font-weight: 600 !important; }
+.campana[aria-pressed='true'] { background: var(--oro); color: var(--ink) !important; box-shadow: none; }
+.giro { height: 560svh; }
+.quadrante { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.cielo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ruota { --r: min(38svh, 40vw); position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.ruota > img { position: absolute; --p: calc(var(--r) * 0.21); width: var(--p); height: var(--p); left: calc(var(--p) / -2); top: calc(var(--p) / -2); transform: rotate(var(--g)) translateY(calc(var(--r) * -1)) rotate(calc(var(--g) * -1)) scale(0.42); transition: transform 420ms cubic-bezier(0.2, 1.5, 0.4, 1); }
+.ruota > img[data-stato='fatto'] { transform: rotate(var(--g)) translateY(calc(var(--r) * -1)) rotate(calc(var(--g) * -1)) scale(0.9); }
+.ruota > img[data-stato='ora'] { transform: rotate(var(--g)) translateY(calc(var(--r) * -1)) rotate(calc(var(--g) * -1)) scale(1.5); }
+.ruota ol { position: absolute; width: calc(var(--r) * 1.52); left: calc(var(--r) * -0.76); top: calc(var(--r) * -0.7); height: calc(var(--r) * 1.4); display: grid; }
+.ruota li { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--r) * 0.06); text-align: center; opacity: 0; transform: scale(0.94); transition: opacity 160ms, transform 420ms cubic-bezier(0.2, 1.2, 0.4, 1); }
+.ruota li[data-ora] { opacity: 1; transform: none; transition-delay: 60ms; }
+.ruota li .numero { font-size: min(calc(var(--r) * 1.46 / var(--larga)), calc(var(--r) * 0.86)); }
+.ruota li p { max-width: 24ch; font-size: clamp(15px, calc(var(--r) * 0.066), 25px); line-height: 1.32; font-weight: 500; }
+.giro[data-fermo] { height: auto; padding: 8svh var(--pad); }
+.giro[data-fermo] .quadrante { position: static; height: auto; }
+.giro[data-fermo] .ruota { position: static; width: auto; height: auto; --r: 190px; }
+.giro[data-fermo] .ruota > img { display: none; }
+.giro[data-fermo] ol { position: static; width: auto; height: auto; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 56px 32px; }
+.giro[data-fermo] li { grid-area: auto; opacity: 1; transform: none; justify-content: flex-start; }
+
+/* ── Il 2027 ── */
+.dopo { position: relative; z-index: 6; background: var(--rosa); padding: 9svh var(--pad) 14svh; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; }
+.duemila { display: flex; grid-column: 1 / -1; font-size: calc((100vw - 2 * var(--pad)) / 2.82); line-height: 0; }
+.sala { grid-column: 1 / 8; margin-top: 12svh; }
+.sala > p { margin-top: 1em; max-width: 44ch; }
+.poltrone { display: flex; gap: clamp(10px, 1.6vw, 28px); margin: 1.6em 0 1.8em !important; }
+.poltrone li { flex: 0 1 200px; }
+.poltrone button { display: block; width: 100%; border-radius: 50%; }
+.poltrone img { display: block; width: 100%; height: auto; transition: transform 260ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+.poltrone img[data-attesa] { opacity: 0.55; }
+.altre { font-size: 0.95em; }
+.altre a, .addio a, .scomparsa a { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.ore { grid-column: 8 / -1; margin-top: 12svh; }
+.ore h2 { font-size: clamp(24px, 2.3vw, 40px); max-width: 16ch; }
+.linea { --riga: 84px; position: relative; margin-top: 1.4em; }
+.ore ol { padding-left: 58px !important; }
+.linea::before { content: ''; position: absolute; left: 20px; width: 4px; top: calc(var(--riga) / 2); bottom: calc(var(--riga) / 2); background: var(--ink); }
+.ore li { height: var(--riga); display: flex; align-items: center; gap: 1em; line-height: 1.25; }
+.ore li[data-passata] { opacity: 0.55; }
+.ore time { font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; min-width: 3.1em; font-size: 1.15em; }
+.ore small { display: block; font-size: 0.86em; opacity: 0.8; }
+.ore img { position: absolute; left: 0; width: 44px; height: 44px; top: calc((var(--qui) + 0.5) * var(--riga) - 22px); }
+
+/* ── L'addio ── */
+.addio { position: relative; z-index: 6; background: var(--nero); color: var(--neve); min-height: 100svh; padding: 12svh var(--pad) max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; gap: 4svh; }
+.addio > p { max-width: 38ch; font-size: clamp(18px, 1.6vw, 28px); line-height: 1.35; }
+.addio > p:first-child { font-size: clamp(28px, 4vw, 72px); font-weight: 700; font-stretch: 118%; letter-spacing: -0.03em; line-height: 1.04; }
+.contoGrande { font-size: calc((100vw - 2 * var(--pad)) / 4.34); }
+.contoGrande .cifra, .contoGrande .zero { width: 0.7em; height: 1em; object-fit: contain; }
+.contoGrande .cifra[src*='due'] { width: 0.3em; }
+.addio nav { margin-top: auto; padding-top: 6svh; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; font-size: 0.9em; }
+.manda { position: relative; display: inline-flex; align-items: center; gap: 0.6em; padding: 0.7em 1.2em; border-radius: 999px; box-shadow: inset 0 0 0 2px currentColor; font-weight: 600 !important; }
+
+/* ── Prenota, sempre a portata ── */
+.pillola { position: fixed; z-index: 30; right: var(--pad); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 1.1em; padding: 0.4em 0.42em 0.4em 1.4em; width: 19.2em; justify-content: space-between; border-radius: 999px; background: var(--ink); color: var(--neve) !important; white-space: nowrap; visibility: hidden; opacity: 0; transform: translateY(24px); transition: transform 260ms ease-out, opacity 200ms, visibility 0s 260ms; }
+.pillola b { padding: 0.62em 1.25em 0.66em; border-radius: 999px; background: var(--rosa); color: var(--ink); font-weight: 700; font-stretch: 112%; }
+.pillola[data-su] { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+
+/* Il pannello della prenotazione, coi colori della notte. */
+.cassa { display: contents; --f-fondo: #050308; --f-bagliore: #5a2f33; --f-accento: #f1a39e; --f-accento-ink: #17131a; --f-tenue: #a9a1a8; color: var(--c-ink); font: 16px/normal var(--c-font-sans); color-scheme: dark; }
+
+/* ── La mezzanotte dal vivo ── */
+.scoccare { position: fixed; inset: 0; z-index: 60; background: var(--buio); color: var(--neve); --m: min(calc((100vw - 2 * var(--pad)) / 2.76), 44svh); --su: 7svh; --giu: calc(100svh - 30svh - var(--m)); animation: entra 600ms both; }
+.scoccare:focus { outline: none; }
+.stelo { position: absolute; width: 5px; top: 0; height: calc(var(--giu) + var(--m) * 0.5); left: calc(50% - var(--m) * 1.38 + var(--m) * 1.071 - 2.5px); background: var(--rosa); opacity: 0.8; }
+.annata { display: flex; line-height: 0; position: absolute; left: calc(50% - var(--m) * 1.38); top: var(--giu); font-size: var(--m); }
+.calata { position: absolute; width: calc(var(--m) * 0.84); height: calc(var(--m) * 0.84); left: calc(50% - var(--m) * 1.38 + var(--m) * 0.651); top: calc(var(--giu) + var(--m) * 0.08); animation: scende var(--discesa) var(--scesa) linear both; }
+.detta { position: absolute; left: var(--pad); right: var(--pad); bottom: 19svh; text-align: center; font-weight: 700; font-stretch: 116%; font-size: clamp(22px, 2.8vw, 48px); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.chicchi { position: absolute; left: 0; right: 0; bottom: 13svh; display: flex; justify-content: center; gap: clamp(8px, 1vw, 16px); }
+.chicchi i { width: clamp(12px, 1.3vw, 20px); aspect-ratio: 1; border-radius: 50%; background: #9dbf6b; transition: transform 400ms, opacity 400ms; }
+.chicchi i[data-mangiato] { transform: scale(0.3); opacity: 0.4; }
+.comandi { position: absolute; left: 0; right: 0; bottom: max(3svh, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 12px; font-size: 0.9em; }
+@keyframes scende { from { transform: translateY(calc(var(--su) - var(--giu) - var(--m) * 0.5)); } }
+@keyframes entra { from { opacity: 0; } }
+
+.sipario { position: fixed; inset: 0; z-index: 70; background: var(--nero); animation: copre 2.6s cubic-bezier(0.6, 0, 0.8, 0.6) both; }
+@keyframes copre { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(120vmax at 50% 50%); } }
+
+.scomparsa { min-height: 100svh; padding: 12svh var(--pad) 8svh; background: var(--nero); color: var(--neve); display: flex; flex-direction: column; justify-content: center; gap: 1.2em; }
+.scomparsa img { width: 72px; height: 72px; }
+.scomparsa h1 { font-size: clamp(32px, 5vw, 88px); font-weight: 700; font-stretch: 118%; letter-spacing: -0.03em; line-height: 1.04; max-width: 17ch; text-wrap: balance; }
+.scomparsa p { max-width: 44ch; }
+.scomparsa nav { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+
+@media (hover: hover) { .poltrone button:not(:disabled):hover img { transform: translateY(-4%); } .prenota:hover, .pillola:hover b { transform: scale(1.03); } }
+
+/* ── Chi ha tolto le animazioni: la palla non viaggia, quindi niente strada da fare ── */
+@media (prefers-reduced-motion: reduce) {
+  .anno { height: 100svh; }
+  .fermata { display: none; }
+  .inghiotte { height: 0; }
+  .film { margin-top: 0; }
+  .calata, .scoccare, .sipario { animation-duration: 1ms; }
+}
+
+/* ── Telefono ── */
+@media (max-width: 860px) and (max-aspect-ratio: 1/1) {
+  .notte { --barra: 58px; }
+  .info { left: calc(var(--x0) + 26px); right: 16px; width: auto; min-width: 0; bottom: calc(max(20px, 3.2svh) + var(--W) * 0.27 + 3svh); }
+  .barra p { max-width: 11em; }
+  .palco { --R: min(43vw, 21svh); }
+  .palco h2 { top: max(20px, 4svh); width: auto; right: var(--pad); font-size: clamp(19px, 5.2vw, 30px); }
+  .disco { right: calc(50vw - var(--R)); top: 20svh; }
+  .giorno { width: auto; right: var(--pad); bottom: 0; top: 64svh; height: auto; }
+  .conto .numero { font-size: 9svh; }
+  .data { margin-top: 0.5em !important; font-size: 1.2em; }
+  .giorno ul { margin-top: 0.15em; }
+  .giorno li:nth-child(n + 3), .giorno[data-ultimo] li:nth-child(n + 2) { display: none; }
+  .ultimaFrase { margin-top: 0 !important; }
+  .passaggio { --x: calc(var(--pad) + 35px); --diametro: 70px; }
+  .fermata { display: none; }
+  .battuta, .nota, .frase > span, .battuta[data-mezza], .battuta[data-fine] { left: calc(var(--x) + 78px); }
+  .battuta[data-mezza] { margin-top: calc(var(--diametro) / 2 + 14px); max-width: none; font-size: 1.1em; }
+  .battuta[data-fine] { margin-top: 7svh; max-width: none; }
+  .frase > span:last-child { margin-top: 5svh; }
+  .pillola { left: 50%; right: auto; margin-left: -9.6em; }
+  .film { display: block; }
+  .lucernario { width: 100%; margin: 0 auto; }
+  .perche { margin-top: 10svh; }
+  .epoche { grid-template-columns: 1fr; gap: 12svh; }
+  .tondo { width: 86%; }
+  .epoche li:nth-child(2) .tondo { margin-left: auto; }
+  .epoche h3 { font-size: 34vw; }
+  .titoli div { grid-template-columns: 1fr 1.5fr; gap: 1em; }
+  .mare img { height: 100svh; }
+  .mare > div { bottom: 15svh; }
+  .ruota { --r: min(38svh, 42vw); }
+  .dopo { display: block; }
+  .addio { padding-top: 14svh; padding-bottom: 104px; }
+}
+
+/* ── Telefono girato: i testi accanto ai numeri, il Prenota piccolo ── */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .notte { --barra: 46px; --e: min(calc((100vw - 2 * var(--pad)) / 2.76), 50svh); }
+  .apertura { min-height: calc(var(--barra) + var(--e) + var(--W) * 0.27); }
+  .info { left: calc(var(--pad) + var(--e) * 2.76 + 26px); right: var(--pad); top: calc(var(--barra) + 4px); bottom: auto; width: auto; min-width: 0; font-size: 14px; line-height: 1.4; }
+  .info h2 { font-size: 1.45em; }
+  .info > div { margin-top: 0.8em; }
+  .palco { --R: min(42svh, 24vw); }
+  .palco h2 { top: 5svh; font-size: 18px; }
+  .giorno { height: auto; bottom: 5svh; font-size: 14px; }
+  .conto .numero { font-size: 17svh; }
+  .giorno li:nth-child(n + 4) { display: none; }
+  .fermata { font-size: 0.82em; }
+  .battuta[data-mezza] { left: calc(var(--x) + 45vw); font-size: 1.05em; }
+  .pillola { width: auto; padding: 0; }
+  .pillola span { display: none; }
+  .mare > div { bottom: 16svh; }
+  .chicchi { display: none; }
+}

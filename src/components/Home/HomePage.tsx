@@ -10,7 +10,7 @@ import { useLeggero } from './leggero';
 import Apertura from './Apertura';
 import Speciale from './Speciale';
 import { IntermezzoBanner, IntermezzoQuinte, IntermezzoTrailer } from './Intermezzi';
-import { specialeInSala, type ProiezioneSpeciale } from './proiezioneSpeciale';
+import { senzaCapodanno, specialeInSala, type ProiezioneSpeciale } from './proiezioneSpeciale';
 import Oggi from './Oggi';
 import Lontani from './Lontani';
 import Pareti from './Pareti';
@@ -87,6 +87,8 @@ export default function HomePage({ movies, speciali = [], pareti = [], nowIso, i
   // Coi dati dal vivo (gli esauriti); la forma della pagina resta quella del server.
   const conParete = pareti.filter(p => plan.lontani.some(x => x.movie.id === p.id));
   const specialeVivo = speciale && (specialeInSala(live, now, speciali) ?? speciale);
+  // La notte di Capodanno apre la home; gli intermezzi annunciano le altre date del film.
+  const rassegna = specialeVivo && (specialeInSala(senzaCapodanno(live), now, speciali) ?? specialeVivo);
 
   return (
     <LuceProvider films={filmLuce} root={root}>
@@ -97,13 +99,13 @@ export default function HomePage({ movies, speciali = [], pareti = [], nowIso, i
           {specialeVivo && <Speciale dati={specialeVivo} now={now} />}
           <Apertura film={plan.primo.movie} show={plan.primo.show} now={now} />
           {/* Gli intermezzi della proiezione speciale stanno uno per intervallo, mai due di fila: chi scorre la ritrova. */}
-          {specialeVivo && <IntermezzoTrailer dati={specialeVivo} now={now} />}
+          {rassegna && <IntermezzoTrailer dati={rassegna} now={now} />}
           {plan.oggi.length > 0 && <Oggi slots={plan.oggi} now={now} />}
-          {specialeVivo && <IntermezzoBanner dati={specialeVivo} now={now} />}
+          {rassegna && <IntermezzoBanner dati={rassegna} now={now} />}
           {conParete.length > 0
             ? <Pareti slots={plan.lontani} pareti={conParete} now={now} />
             : plan.lontani.length > 0 && <Lontani slots={plan.lontani} now={now} />}
-          {specialeVivo && <IntermezzoQuinte dati={specialeVivo} now={now} />}
+          {rassegna && <IntermezzoQuinte dati={rassegna} now={now} />}
           <Tutto film={plan.film} giorni={plan.giorni} altri={conParete.length > 0 ? plan.lontani.length - conParete.length : 0} now={now} />
         </div>
       </div>

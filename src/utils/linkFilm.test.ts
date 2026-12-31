@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daVecchioLink, idDaSlug, idSpettacolo, linkFilm, slugFilm, titoloInLink } from './linkFilm';
+import { CAPODANNO, daVecchioLink, idDaSlug, idSpettacolo, linkFilm, slugFilm, titoloInLink } from './linkFilm';
 
 describe('gli indirizzi dei film', () => {
   it('il titolo diventa leggibile, senza accenti né segni', () => {
@@ -14,6 +14,14 @@ describe('gli indirizzi dei film', () => {
     expect(linkFilm(film)).toBe('/film/club-kid-1585239');
     expect(linkFilm(film, 5322839)).toBe('/film/club-kid-1585239/5322839');
     expect(slugFilm({ id: 16672, title: '砂の女' })).toBe('16672');
+  });
+
+  it('la notte di Capodanno porta alla sua pagina fino all’una, poi il link torna normale', () => {
+    const film = { id: 1422041, title: 'La bola negra' };
+    expect(linkFilm(film, CAPODANNO.spettacolo, CAPODANNO.sparisce - 1)).toBe('/capodanno');
+    expect(linkFilm(film, CAPODANNO.spettacolo, CAPODANNO.sparisce)).toBe('/film/la-bola-negra-1422041/5328086');
+    expect(linkFilm(film, 5306483, CAPODANNO.sparisce - 1)).toBe('/film/la-bola-negra-1422041/5306483');
+    expect(linkFilm(film, null, CAPODANNO.sparisce - 1)).toBe('/film/la-bola-negra-1422041');
   });
 
   it('dall’indirizzo torna il numero del film, anche se il titolo ha numeri o è cambiato', () => {
